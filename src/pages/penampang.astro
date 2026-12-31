@@ -1,0 +1,138 @@
+---
+// Penampang hiposenter sepanjang garis B–B' dengan katalog panjang USGS, Slab2, dan mekanisme fokal.
+// Data statis di public/data/penampang; tidak memakai D1 atau /api/quakes.
+const title = 'Penampang Hiposenter Indonesia · Sentinel Seismik';
+const description = 'Tarik garis di peta Indonesia, lalu lihat gempa di sekitarnya sebagai jarak lawan kedalaman bersama kurva lempeng Slab2 dan bola fokal.';
+const canonicalUrl = 'https://quake.transbulent.id/penampang/';
+const ogImage = 'https://quake.transbulent.id/og-quake.png?v=20261124';
+---
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta name="theme-color" content="#090d14" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+<div class="pita">
+<header><h1>Penampang hiposenter Indonesia</h1><p>Gempa M ≥ 4,5 dari 1907 sampai 9 September 2021, bukan data live. <a href="/">Kembali ke peta langsung</a></p></header>
+<p id="status" role="status">Memuat data</p>
+<main id="isi" hidden>
+<div class="gulir" id="prasetel" role="group" aria-label="Garis siap pakai"></div>
+<div class="kerja">
+<div class="kotak">
+  <div class="wadah-peta"><canvas id="peta" role="img" aria-label="Peta gempa dengan garis penampang B ke B′"></canvas>
+    <div class="alat"><button type="button" id="besar" aria-label="Perbesar peta">+</button><button type="button" id="kecil" aria-label="Perkecil peta">−</button><button type="button" id="pas" aria-label="Paskan peta ke garis"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button></div></div>
+  <div class="bawah"><p id="petunjuk">Seret B atau B′ untuk memutar garis, seret badan garis untuk memindahkannya.</p><button type="button" id="baru">Garis baru</button><button type="button" id="balik">Balik arah</button></div>
+</div>
+<div class="kotak" id="panel-penampang">
+  <p id="ringkas"></p>
+  <canvas id="penampang" role="img"></canvas>
+  <p id="tanpa-slab" class="kecil" style="margin:0;padding:0 14px 8px" hidden>Model Slab2 tidak punya lempeng di bawah garis ini.</p>
+  <div class="tangga"><i id="tangga"></i><div><span style="left:0">0</span><span style="left:14.3%">100</span><span style="left:28.6%">200</span><span style="left:42.9%">300</span><span style="left:71.4%">500</span><span style="left:100%">700 km</span></div></div>
+</div>
+</div>
+
+<div class="kotak kendali" style="margin-top:14px">
+  <label for="lebar"><span>Lebar jalur<output id="lebar-o"></output></span><input type="range" id="lebar" min="10" max="250" step="5"></label>
+  <label for="mmin"><span>Magnitudo minimal<output id="mmin-o"></output></span><input type="range" id="mmin" min="4.5" max="7.5" step="0.1"></label>
+  <label for="nbola"><span>Jumlah bola fokal<output id="nbola-o"></output></span><input type="range" id="nbola" min="0" max="12" step="1"></label>
+  <label for="zmaks">Kedalaman sumbu<select id="zmaks"><option value="60">60 km</option><option value="100">100 km</option><option value="200">200 km</option><option value="300">300 km</option><option value="500">500 km</option><option value="700">700 km</option></select></label>
+  <label for="sejak">Gempa sejak<select id="sejak"><option value="0">1907 (semua)</option><option value="1964">1964</option><option value="1976">1976</option><option value="1990">1990</option><option value="2000">2000</option><option value="2010">2010</option></select></label>
+  <label for="samping">Arah pandang bola fokal<select id="samping"><option value="samping">Dari samping</option><option value="peta">Dari atas (peta)</option></select></label>
+  <label class="cek" for="skala"><input type="checkbox" id="skala">Skala mendatar dan tegak sama</label>
+  <label class="cek" for="pita"><input type="checkbox" id="pita">Rentang ketidakpastian lempeng</label>
+  <label class="cek" for="baku"><input type="checkbox" id="baku">Sembunyikan kedalaman baku 10, 33, 35 km</label>
+</div>
+
+<section class="dua">
+  <div><h2>Hiposenter berbintang</h2><div id="rincian"></div>
+    <form id="titik" novalidate><h3>Taruh bintang dari koordinat</h3>
+      <label for="t-lon">Bujur (°BT)<input type="text" inputmode="decimal" id="t-lon" placeholder="109,27" autocomplete="off"></label>
+      <label for="t-lat">Lintang<input type="text" id="t-lat" placeholder="−7,99" autocomplete="off"></label>
+      <label for="t-z">Kedalaman (km)<input type="text" inputmode="decimal" id="t-z" placeholder="67" autocomplete="off"></label>
+      <button type="submit" id="t-ok">Taruh bintang</button><p id="galat" class="galat" role="alert"></p></form></div>
+  <div><h2>Bidang nodal</h2>
+    <div class="scroll" id="kotak-tabel"><table><thead><tr><th>Gempa</th><th>M</th><th>Dalam</th><th>NP1</th><th>NP2</th></tr></thead><tbody id="tabel-bola"></tbody></table></div>
+    <p id="tanpa-bola" class="kecil" hidden>Tidak ada gempa bermekanisme fokal di jalur ini, atau jumlah bolanya nol.</p>
+    <p class="kecil">Strike/dip/rake dihitung dari tensor momen. Urutan NP1 dan NP2 hanya menurut strike terkecil, bukan tanda bidang mana yang benar-benar bergeser. Warna bola = kuadran kompresi.</p>
+    <p class="kecil" id="koordinat"></p>
+    <p class="aksi"><button type="button" id="png">Simpan gambar PNG</button><button type="button" id="csv">Simpan CSV gempa di jalur</button></p><p id="catat-unduh" class="kecil" role="status"></p></div>
+</section>
+
+<section class="data"><h2>Data dan batasannya</h2>
+  <p><b>Gempa.</b> 42.562 gempa M ≥ 4,5 dari 4 Januari 1907 sampai 9 September 2021, dari berkas katalog USGS untuk Slab2 (ComCat, dengan ISC-GEM untuk gempa lama). Sebelum 1970-an hanya gempa besar yang tercatat, jadi jumlah antarmasa tidak bisa dibandingkan.</p>
+  <p><b>Kurva lempeng.</b> Slab2 versi Februari 2018 (Hayes dkk., 2018, Science), kisi 0,05°. Kurva hanya digambar di tempat modelnya ada. Pita abu-abu adalah ketidakpastian kedalaman dari model itu sendiri.</p>
+  <p><b>Mekanisme.</b> 7.882 tensor momen, sebagian besar Global CMT dan selebihnya USGS, 1963 sampai Agustus 2021. Yang digambar adalah kopel ganda terbaiknya, di kedalaman hiposenter, bukan sentroid.</p>
+  <p><b>Kedalaman baku.</b> Banyak gempa dangkal bertumpuk di 10, 33, atau 35 km karena kedalamannya ditetapkan, bukan dihitung. Barisan mendatar di penampang berasal dari sana.</p>
+  <p><b>Topografi.</b> GEBCO pada kisi 10 menit busur (sekitar 18 km), jadi palung dan gunung tampak lebih landai. Tingginya dibesarkan dan skalanya terpisah dari sumbu kedalaman. Segitiga menandai palung.</p>
+  <p><b>Jarak.</b> Gempa diproyeksikan tegak lurus ke garis B–B′. Makin lebar jalurnya, makin kabur bentuk lempengnya, terutama kalau lempengnya melengkung.</p>
+  <p><b>Bukan peringatan.</b> Halaman ini untuk belajar dan riset. Info dan peringatan resmi tetap dari <a href="https://inatews.bmkg.go.id/">BMKG InaTEWS</a>.</p>
+</section>
+</main>
+</div>
+    <script>
+      import '../scripts/penampang/app.js';
+    </script>
+    <style is:global>
+@font-face{font-family:"Schibsted Grotesk";src:url("/fonts/SchibstedGrotesk-wght.woff2") format("woff2");font-weight:400 900;font-display:swap}
+:root{color-scheme:dark;--bg:#090d14;--panel:#0b111b;--naik:#141d2b;--garis:#2a3a52;--ink:#e8edf5;--redup:#a9b8cc;--biru:#5cc8ff;--amber:#ffb020}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.pita{max-width:1360px;margin:auto;padding:0 max(16px,2.4vw)}
+header{padding-block:18px 10px;display:flex;flex-wrap:wrap;gap:2px 20px;align-items:baseline}
+h1{font-size:clamp(23px,3.2vw,34px);line-height:1.1;font-weight:800;margin:0;letter-spacing:-.01em}
+header p{margin:0;color:var(--redup);font-size:15px}
+h2{font-size:21px;line-height:1.2;margin:0 0 10px;font-weight:700}h3{font-size:19px;margin:0 0 8px}
+p{max-width:70ch}a{color:var(--biru)}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1px solid var(--garis);border-radius:22px;background:var(--naik);font-weight:600;cursor:pointer}
+button[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#14100a}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.gulir{overflow-x:auto;display:flex;gap:8px;padding:4px 2px 10px;scrollbar-width:none}.gulir button{flex:none}
+.kerja{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.kotak{background:var(--panel);border:1px solid var(--garis);border-radius:14px;overflow:hidden}
+.wadah-peta{position:relative;height:clamp(230px,33vh,320px)}
+#peta{width:100%;height:100%;display:block;touch-action:none}
+.alat{position:absolute;right:8px;top:8px;display:grid;gap:6px}.alat button{width:44px;padding:0;border-radius:12px;font-size:20px;background:#0b111be6}
+.alat svg{width:20px;height:20px;display:block;margin:auto}
+.bawah{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--garis)}
+.bawah p{margin:0;flex:1 1 100%;font-size:14px;color:var(--redup);line-height:1.35}
+#penampang{display:block;width:100%;cursor:pointer}
+#ringkas{margin:0;padding:12px 14px 0;font-weight:500;font-size:15px}
+.tangga{padding:8px 14px 14px;font-size:13px;color:var(--redup)}.tangga i{display:block;height:10px;border-radius:5px;margin-bottom:4px}
+.tangga div{position:relative;height:18px}.tangga span{position:absolute;white-space:nowrap;transform:translateX(-50%)}.tangga span:first-child{transform:none}.tangga span:last-child{transform:translateX(-100%)}
+.kendali{display:grid;gap:16px 26px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));padding:16px 14px}
+.kendali label{display:grid;gap:2px;font-weight:600;font-size:15px}.kendali output{float:right;color:var(--biru);font-weight:600}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--biru)}
+select,input[type=text]{width:100%;height:44px;border-radius:10px;border:1px solid var(--garis);background:var(--naik);padding:0 12px;font-size:16px}
+.kendali .cek{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500}input[type=checkbox]{width:22px;height:22px;accent-color:var(--biru);flex:none;margin:0}
+section{padding-block:26px 0}
+.dua{display:grid;gap:26px 40px;grid-template-columns:minmax(0,1fr)}
+#rincian{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(96px,170px);align-items:start}
+#rincian figure{margin:0}#rincian canvas{width:100%;display:block}figcaption{font-size:13px;color:var(--redup);line-height:1.35;margin-top:6px}
+dl{margin:0}dt{font-size:14px;color:var(--redup)}dd{margin:0 0 7px;line-height:1.35}
+.aksi{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:10px 0 0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;}th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--garis);white-space:nowrap}th{font-size:14px;color:var(--redup);font-weight:600}
+.taut{min-height:44px;padding:0;border:0;background:none;color:var(--biru);text-decoration:underline;text-underline-offset:3px;font-weight:600}
+form{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:20px}form h3,form p,form button{grid-column:1/-1;margin:0}form label{font-size:14px;color:var(--redup)}
+.galat{color:#ff9aa5}.kecil{font-size:14px;color:var(--redup)}
+.data{display:grid;gap:4px 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));padding-bottom:50px}.data h2{grid-column:1/-1}.data p{margin:0 0 12px;font-size:15px}
+#status{padding:60px 0;color:var(--redup)}
+@media(min-width:900px){.kerja{grid-template-columns:minmax(0,5fr) minmax(0,8fr);align-items:start}.wadah-peta{height:400px}.dua{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}th,td{padding-right:10px}}
+    </style>
+  </body>
+</html>
