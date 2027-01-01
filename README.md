@@ -43,6 +43,7 @@ Standard earthquake maps plot every tremor as an undifferentiated dot—equating
 *Regime labels are approximate classifications derived from epicentre location and depth; the nearest mapped fault or trench is not evidence of the earthquake's cause. Official tsunami warnings come only from BMKG InaTEWS.*
 
 - **Live Hypocenter Cross-Section (`94°E–141°E × 0–650 km`)**: Interactive SVG longitude-vs-depth profile showing the dipping Wadati–Benioff slab geometry synced with active tectonic regime filters and magnitude thresholds.
+- **Hypocenter Section Along Any Line (`/penampang/`)**: Drag a B–B′ line on the map to project USGS earthquakes (`M ≥ 4.5`, 1907 to 9 September 2021) onto distance vs. depth, with the Slab2 slab surface and its uncertainty, focal mechanisms seen from the side, an NP1/NP2 table, and PNG/CSV export. Static data only: it uses neither D1 nor the live API, and it works without WebGL. Run `npm run update:section` to append newer ComCat events (mechanisms are not updated) and `npm run check:section` to test the geometry against reference values.
 - **Edge-Optimized Cloudflare Worker + D1**: Performs diff-only batched D1 writes (`ROWS_PER_INSERT = 5`) to preserve write quotas, `60 s` `caches.default` edge caching of API responses, a D1 lease (`meta.scheduled_ingest_lease`, 20 min, random owner token) so only one cron run ingests at a time, `30`-day D1 retention, and strict HTTP security headers (`CSP`, `HSTS`, `nosniff`).
 - **Data Health & Ingest**: Only the `*/5` cron (`scheduled` handler) calls BMKG/USGS and writes D1. `GET`/`HEAD` on `/api/quakes` and `/api/status` only read D1 and the Cache API; they never call upstream, never write D1, and never claim the lease, and old refresh parameters cannot trigger ingest. Responses carry `health` (`state` = `ready` / `partial` / `stale` / `unavailable`, `checked_at`, `last_good_at`, `last_check_failed`, per-source `sources`); data is marked `stale` after `10` minutes without a successful ingest or when the latest check failed, and an empty D1 returns `200` with `health.state = unavailable` and `Cache-Control: no-store`. The UI requests data before lazily importing MapLibre (the list and detail dialog remain usable if WebGL fails, the basemap fails, or the map is not ready within `15 s`), keeps per-range in-memory snapshots, and never shows a 503, partial, or stale response as zero earthquakes.
 - **Archipelagic Framing, 38 Provinces & Local Time Zones**: Panel-aware MapLibre GL v5 camera framing, 6 tectonic corridor presets (*Nusantara*, *Sumatera*, *Jawa · Nusa*, *Sulawesi*, *Maluku · Banda*, *Papua*), 38-province lookup, automatic `WIB` / `WITA` / `WIT` timestamps, and optional client-side Wi-Fi/GPS distance to nearest quake & fault, requested only after the user presses `Lokasi Saya` and then confirms the in-page prompt, never automatically.
@@ -120,19 +121,25 @@ quake-id/
 ├── src/
 │   ├── pages/
 │   │   ├── index.astro              # UI shell, JSON-LD SEO, & responsive dark layout
+│   │   ├── penampang.astro          # Hypocenter section along a user-drawn line
 │   │   └── 404.astro                # Minimal dark-theme 404 page
 │   ├── lib/
 │   │   ├── sentinel-live.js         # Data request, per-range snapshots & live/stale/unavailable status text
 │   │   ├── sentinel-map.js          # Lazy MapLibre import with WebGL/basemap failure fallback
 │   │   └── sentinel-status.css      # Data status styles
 │   └── scripts/
+│       ├── penampang/               # Section geometry, nodal planes, canvas drawing & map
 │       ├── quake.js                 # MapLibre GL v5 controller, depth profile & replay engine
 │       ├── indonesia.js             # 6 tectonic corridor presets, 38 provinces & WIB/WITA/WIT
 │       └── tectonics.js             # 16 Indonesian faults/trenches & 3-regime classifier
 ├── scripts/
 │   ├── bake-replay.mjs              # USGS ComCat historical sequence builder (no key required)
+│   ├── bake-section-*               # Rebuild section data from USGS repositories & Natural Earth
+│   ├── update-section-catalog.mjs   # Append newer ComCat events to the section catalog
+│   ├── check-section.mjs            # Section geometry checks
 │   └── security-check.mjs           # Automated pre-push secret/UUID/email/path scanner
 ├── public/
+│   ├── data/penampang/              # Catalog, moment tensors, Slab2, trenches, topography, coastline
 │   ├── data/replays-quake.json      # Palu 2018 (109 events) & Lombok 2018 (136 events)
 │   ├── fonts/                       # Self-hosted Schibsted Grotesk WOFF2 + SIL OFL 1.1
 │   ├── og-quake.png                 # OpenGraph / Twitter social card (1200×630)
