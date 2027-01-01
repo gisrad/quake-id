@@ -27,7 +27,7 @@ const ogImage = 'https://quake.transbulent.id/og-quake.png?v=20261124';
   </head>
   <body>
 <div class="pita">
-<header><h1>Penampang hiposenter Indonesia</h1><p>Gempa M ≥ 4,5 dari 1907 sampai 9 September 2021, bukan data live. <a href="/">Kembali ke peta langsung</a></p></header>
+<header><h1>Penampang hiposenter Indonesia</h1><p><span id="rentang-katalog">Gempa M ≥ 4,5 sejak 1907, bukan data live.</span> <a href="/">Kembali ke peta langsung</a></p></header>
 <p id="status" role="status">Memuat data</p>
 <main id="isi" hidden>
 <div class="gulir" id="prasetel" role="group" aria-label="Garis siap pakai"></div>
@@ -73,7 +73,7 @@ const ogImage = 'https://quake.transbulent.id/og-quake.png?v=20261124';
 </section>
 
 <section class="data"><h2>Data dan batasannya</h2>
-  <p><b>Gempa.</b> 42.562 gempa M ≥ 4,5 dari 4 Januari 1907 sampai 9 September 2021, dari berkas katalog USGS untuk Slab2 (ComCat, dengan ISC-GEM untuk gempa lama). Sebelum 1970-an hanya gempa besar yang tercatat, jadi jumlah antarmasa tidak bisa dibandingkan.</p>
+  <p><b>Gempa.</b> <span id="info-katalog">49.176 gempa M ≥ 4,5 dari 4 Jan 1907 sampai 1 Jan 2027</span>, dari berkas katalog USGS untuk Slab2 (ComCat, dengan ISC-GEM untuk gempa lama) serta tambahan USGS ComCat terbaru. Sebelum 1970-an hanya gempa besar yang tercatat, jadi jumlah antarmasa tidak bisa dibandingkan.</p>
   <p><b>Kurva lempeng.</b> Slab2 versi Februari 2018 (Hayes dkk., 2018, Science), kisi 0,05°. Kurva hanya digambar di tempat modelnya ada. Pita abu-abu adalah ketidakpastian kedalaman dari model itu sendiri.</p>
   <p><b>Mekanisme.</b> 7.882 tensor momen, sebagian besar Global CMT dan selebihnya USGS, 1963 sampai Agustus 2021. Yang digambar adalah kopel ganda terbaiknya, di kedalaman hiposenter, bukan sentroid.</p>
   <p><b>Kedalaman baku.</b> Banyak gempa dangkal bertumpuk di 10, 33, atau 35 km karena kedalamannya ditetapkan, bukan dihitung. Barisan mendatar di penampang berasal dari sana.</p>
@@ -129,7 +129,7 @@ dl{margin:0}dt{font-size:14px;color:var(--redup)}dd{margin:0 0 7px;line-height:1
 .taut{min-height:44px;padding:0;border:0;background:none;color:var(--biru);text-decoration:underline;text-underline-offset:3px;font-weight:600}
 form{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:20px}form h3,form p,form button{grid-column:1/-1;margin:0}form label{font-size:14px;color:var(--redup)}
 .galat{color:#ff9aa5}.kecil{font-size:14px;color:var(--redup)}
-.data{display:grid;gap:4px 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));padding-bottom:50px}.data h2{grid-column:1/-1}.data p{margin:0 0 12px;font-size:15px}
+.data{display:grid;gap:4px 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));padding-bottom:72px}.data h2{grid-column:1/-1}.data p{margin:0 0 12px;font-size:15px}
 #status{padding:60px 0;color:var(--redup)}
 @media(min-width:900px){.kerja{grid-template-columns:minmax(0,5fr) minmax(0,8fr);align-items:start}.wadah-peta{height:400px}.dua{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:14px}th,td{padding-right:10px}}

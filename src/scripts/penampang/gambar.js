@@ -116,7 +116,7 @@ export function gambarPenampang(g, lebar, t, d, tema = GELAP) {
   if (sb) {
     kotak.push([sb[0] - 13, sb[1] - 13, sb[0] + 13, sb[1] + 13]); g.font = huruf(700, 14);
     const s = `Hiposenter ${angka(d.bintang.z)} km`, l = g.measureText(s).width, ka = t.kiri + t.w - l - 8, ki = t.kiri + 8, x4 = sb[0] > t.kiri + t.w * 0.6 ? [ki, ka] : [ka, ki];
-    const pilih = x4.flatMap((x) => [[x, sb[1] - 14], [x, sb[1] + 14]]).filter(([, y]) => y > t.y0 + 9 && y < t.y0 + t.h - 9), q = pilih.find(([x, y]) => !tabrak(x - 5, y - 10, x + l + 5, y + 10)) || pilih[0];
+    const pilih = x4.flatMap((x) => [[x, sb[1] - 14], [x, sb[1] + 14]]).filter(([, y]) => y > t.y0 + 9 && y < t.y0 + t.h - 9), q = pilih.find(([x, y]) => !tabrak(x - 5, y - 10, x + l + 5, y + 10)) || pilih[0] || [x4[0], Math.max(t.y0 + 12, Math.min(t.y0 + t.h - 12, sb[1]))];
     lb = { s, l, x: q[0], y: q[1] }; kotak.push([q[0] - 5, q[1] - 10, q[0] + l + 5, q[1] + 10]); g.font = huruf(600, fs);
   }
   for (const b of bola) {

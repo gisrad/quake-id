@@ -12,7 +12,7 @@ export function buatPeta(kanvas, { pantai, topo, palung, slabs, katalog: k, diGa
 
   // Relief laut dan darat, sekali saja, langsung di Mercator
   const raster = document.createElement('canvas'), y0 = my(BATAS[1]), y1 = my(BATAS[3]);
-  raster.width = 1020; raster.height = Math.round((1020 * (y1 - y0)) / (BATAS[2] - BATAS[0]));
+  raster.width = 512; raster.height = Math.round((512 * (y1 - y0)) / (BATAS[2] - BATAS[0]));
   { const c = raster.getContext('2d'), im = c.createImageData(raster.width, raster.height), LAUT = [[-8000, 7, 11, 20], [-5500, 11, 20, 34], [-3000, 15, 31, 50], [-200, 24, 50, 74], [0, 32, 64, 90]];
     for (let j = 0; j < raster.height; j++) { const lat = iy(y1 - ((j + 0.5) / raster.height) * (y1 - y0));
       for (let i = 0; i < raster.width; i++) { const lon = BATAS[0] + ((i + 0.5) / raster.width) * (BATAS[2] - BATAS[0]), m = Math.max(-8000, Math.min(0, sampel(topo, lon, lat)));
@@ -38,7 +38,7 @@ export function buatPeta(kanvas, { pantai, topo, palung, slabs, katalog: k, diGa
     if (st) for (let i = 0; i < k.n; i++) { if (k.m[i] < st.mmin || k.t[i] < st.t0 || k.t[i] >= st.t1) continue; const x = (k.lon[i] - v.x) * v.s + W / 2; if (x < 0 || x > W) continue; const y = H / 2 - (my(k.lat[i]) - v.y) * v.s; if (y < 0 || y > H) continue; gd.fillStyle = warnaCepat(k.z[i]); gd.fillRect(x - u / 2, y - u / 2, u, u); }
     gd.globalAlpha = 1; gd.strokeStyle = '#ffb020'; gd.lineWidth = 1.8; gd.setLineDash([8, 5]); for (const p of palung) { gd.beginPath(); p.titik.forEach((q, i) => gd[i ? 'lineTo' : 'moveTo'](...px(...q))); gd.stroke(); } gd.setLineDash([]);
   }
-  const tabel = Array.from({ length: 71 }, (_, i) => warna(i * 10)), warnaCepat = (z) => tabel[Math.min(70, Math.round(z / 10))];
+  const tabel = Array.from({ length: 71 }, (_, i) => warna(i * 10)), warnaCepat = (z) => tabel[Math.max(0, Math.min(70, Math.round(z / 10)))];
 
   function gambar() {
     jadwal = 0; if (kotor) { gambarDasar(); kotor = false; }

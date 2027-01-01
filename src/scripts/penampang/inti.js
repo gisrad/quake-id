@@ -142,7 +142,7 @@ export function titikSumbu(q, s) { // letak sumbu P atau T di cakram
 
 // ---------- data ----------
 export function bacaCSV(teks) {
-  const b = teks.trim().split('\n'), h = b[0].split(',');
+  const b = teks.trim().split(/\r?\n/), h = b[0].split(',');
   return { kolom: h, baris: b.slice(1).map((r) => r.split(',')) };
 }
 export function bacaKatalog(teks, teksMek) {

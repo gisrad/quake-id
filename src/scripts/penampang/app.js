@@ -32,6 +32,10 @@ async function muat() {
   const t = await Promise.all(nama.map(async (f) => { const x = await ambil(f); $('status').textContent = `Memuat data, ${++n} dari ${nama.length} berkas`; return x; }));
   D = { katalog: bacaKatalog(t[0], t[1]), slabs: JSON.parse(t[2]).map(bukaSlab), topo: bukaTopo(JSON.parse(t[3])), palung: JSON.parse(t[4]), pantai: JSON.parse(t[5]) };
 }
+function akhirKatalog() {
+  const k = D.katalog;
+  return { awal: wib(k.t[0]).tgl, akhir: wib(k.t[k.n - 1]).tgl, jumlah: k.n.toLocaleString('id-ID') };
+}
 
 // ---------- hitung ----------
 function silangPalung(garis) {
@@ -74,7 +78,7 @@ const ubah = (o) => { S = { ...S, ...o }; ulang(); };
 function rincian() {
   const b = hasil.bintang, w = $('rincian'); w.replaceChildren(); if (!b) { w.append(el('p', 'Ketuk satu gempa di penampang atau di peta untuk menaruh bintang di kedalamannya.')); return; }
   const k = D.katalog, m = b.i !== undefined ? k.mek.get(b.i) : null, kiri = el('div');
-  kiri.append(el('h3', b.i !== undefined ? `M ${angka(k.m[b.i])}, ${wib(k.t[b.i]).tgl}` : 'Titik yang kamu masukkan'));
+  kiri.append(el('h3', b.i !== undefined ? `M ${angka(k.m[b.i])}, ${wib(k.t[b.i]).tgl}` : 'Titik yang Anda masukkan'));
   const dl = el('dl'), baris = (a, z) => { dl.append(el('dt', a), el('dd', z)); };
   if (b.i !== undefined) baris('Waktu', `${wib(k.t[b.i]).jam}`);
   baris('Letak', koord(b.lon, b.lat));
@@ -105,7 +109,8 @@ function kendali() {
 }
 function pakai(i) {
   const p = PRASETEL[i], k = D.katalog, sema = (p.sema || [p.bintang]).map((q) => k.indeks.get(q)).filter((q) => q !== undefined);
-  S = { ...S, B: p.B, B2: p.B2, lebar: p.lebar, zmaks: p.zmaks, sema, bintang: { i: k.indeks.get(p.bintang) }, nbola: Math.max(3, sema.length), prasetel: i, mmin: 4.5, sejak: 0, baku: false };
+  const bi = k.indeks.get(p.bintang);
+  S = { ...S, B: p.B, B2: p.B2, lebar: p.lebar, zmaks: p.zmaks, sema, bintang: bi !== undefined ? { i: bi } : null, nbola: Math.max(3, sema.length), prasetel: i, mmin: 4.5, sejak: 0, baku: false };
   gambar(); peta.pas(hasil.garis, S.lebar);
 }
 
@@ -118,7 +123,7 @@ function gambarCetak() {
   const w = 1000, sk = 2.4, t = tataLetak(w, hasil.garis.panjang, S.zmaks, S.skala), c = document.createElement('canvas'); c.width = w * sk; c.height = (t.tinggi + 26) * sk;
   const g = c.getContext('2d'); g.scale(sk, sk); g.fillStyle = '#fff'; g.fillRect(0, 0, w, t.tinggi + 26); gambarPenampang(g, w, t, bahanGambar(), TERANG);
   g.fillStyle = '#4b5666'; g.font = '500 12px "Schibsted Grotesk", system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  g.fillText(`B ${koord(...S.B)} ke B′ ${koord(...S.B2)}, jalur ±${S.lebar} km, M ≥ ${angka(S.mmin)}, s.d. 9 Sep 2021. Gempa: USGS/ISC-GEM. Mekanisme: GCMT/USGS. Lempeng: Slab2 (Hayes dkk., 2018). Topografi: GEBCO.`, 14, t.tinggi + 12, w - 28);
+  g.fillText(`B ${koord(...S.B)} ke B′ ${koord(...S.B2)}, jalur ±${S.lebar} km, M ≥ ${angka(S.mmin)}, s.d. ${akhirKatalog().akhir}. Gempa: USGS/ISC-GEM. Mekanisme: GCMT/USGS. Lempeng: Slab2 (Hayes dkk., 2018). Topografi: GEBCO.`, 14, t.tinggi + 12, w - 28);
   return new Promise((r) => c.toBlob(r, 'image/png'));
 }
 function csvJalur() {
@@ -145,7 +150,11 @@ function pasang() {
 }
 async function mulai() {
   try { await muat(); } catch (e) { $('status').textContent = 'Datanya gagal dimuat. Muat ulang halaman ini. (' + e.message + ')'; return; }
-  pasang(); $('status').hidden = true; $('isi').hidden = false; peta.ukur(); pakai(0);
+  pasang();
+  const meta = akhirKatalog();
+  if ($('rentang-katalog')) $('rentang-katalog').textContent = `Gempa M ≥ 4,5 dari ${meta.awal} sampai ${meta.akhir}, bukan data live.`;
+  if ($('info-katalog')) $('info-katalog').textContent = `${meta.jumlah} gempa M ≥ 4,5 dari ${meta.awal} sampai ${meta.akhir}`;
+  $('status').hidden = true; $('isi').hidden = false; peta.ukur(); pakai(0);
   document.fonts?.ready.then(ulang);
 }
 mulai();
