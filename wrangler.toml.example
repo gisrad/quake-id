@@ -31,3 +31,15 @@ database_id = "00000000-0000-0000-0000-000000000000"
 
 [triggers]
 crons = ["*/5 * * * *"]
+
+# Optional: enable Cloudflare Workers AI for 24h briefs, 7d tectonic digests,
+# and grounded event explainers (hard circuit-breaker at $3.50/month; falls back
+# cleanly to deterministic Indonesian templates if omitted or capped).
+# [ai]
+# binding = "AI"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true

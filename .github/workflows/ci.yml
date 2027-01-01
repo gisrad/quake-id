@@ -17,4 +17,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check:security
+      - run: npm run check:ui
+      - run: npm run check:section
+      - run: npm run check:seismo
+      - run: npm test
       - run: npm run build

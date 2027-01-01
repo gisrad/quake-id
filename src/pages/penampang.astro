@@ -1,13 +1,15 @@
 ---
 // Penampang hiposenter sepanjang garis B–B' dengan katalog panjang USGS, Slab2, dan mekanisme fokal.
 // Data statis di public/data/penampang; tidak memakai D1 atau /api/quakes.
+import '../styles/editorial.css';
+
 const title = 'Penampang Hiposenter Indonesia · Sentinel Seismik';
 const description = 'Tarik garis di peta Indonesia, lalu lihat gempa di sekitarnya sebagai jarak lawan kedalaman bersama kurva lempeng Slab2 dan bola fokal.';
 const canonicalUrl = 'https://quake.transbulent.id/penampang/';
 const ogImage = 'https://quake.transbulent.id/og-quake.png?v=20261124';
 ---
 <!doctype html>
-<html lang="id">
+<html lang="id" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -15,7 +17,7 @@ const ogImage = 'https://quake.transbulent.id/og-quake.png?v=20261124';
     <meta name="description" content={description} />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href={canonicalUrl} />
-    <meta name="theme-color" content="#090d14" />
+    <meta name="theme-color" content="#141413" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="id_ID" />
     <meta property="og:url" content={canonicalUrl} />
@@ -24,115 +26,891 @@ const ogImage = 'https://quake.transbulent.id/og-quake.png?v=20261124';
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/SchibstedGrotesk-wght.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/Newsreader-wght.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
-<div class="pita">
-<header><h1>Penampang hiposenter Indonesia</h1><p><span id="rentang-katalog">Gempa M ≥ 4,5 sejak 1907, bukan data live.</span> <a href="/">Kembali ke peta langsung</a></p></header>
-<p id="status" role="status">Memuat data</p>
-<main id="isi" hidden>
-<div class="gulir" id="prasetel" role="group" aria-label="Garis siap pakai"></div>
-<div class="kerja">
-<div class="kotak">
-  <div class="wadah-peta"><canvas id="peta" role="img" aria-label="Peta gempa dengan garis penampang B ke B′"></canvas>
-    <div class="alat"><button type="button" id="besar" aria-label="Perbesar peta">+</button><button type="button" id="kecil" aria-label="Perkecil peta">−</button><button type="button" id="pas" aria-label="Paskan peta ke garis"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button></div></div>
-  <div class="bawah"><p id="petunjuk">Seret B atau B′ untuk memutar garis, seret badan garis untuk memindahkannya.</p><button type="button" id="baru">Garis baru</button><button type="button" id="balik">Balik arah</button></div>
-</div>
-<div class="kotak" id="panel-penampang">
-  <p id="ringkas"></p>
-  <canvas id="penampang" role="img"></canvas>
-  <p id="tanpa-slab" class="kecil" style="margin:0;padding:0 14px 8px" hidden>Model Slab2 tidak punya lempeng di bawah garis ini.</p>
-  <div class="tangga"><i id="tangga"></i><div><span style="left:0">0</span><span style="left:14.3%">100</span><span style="left:28.6%">200</span><span style="left:42.9%">300</span><span style="left:71.4%">500</span><span style="left:100%">700 km</span></div></div>
-</div>
-</div>
+    <header class="top-index-bar" id="top-bar">
+      <div class="top-breadcrumb">
+        <a class="top-crumb-host" href="/">quake.transbulent.id</a>
+        <span class="top-crumb-sep" aria-hidden="true">/</span>
+        <span class="top-index-num">01</span>
+        <span class="top-crumb-label">Penampang</span>
+      </div>
+      <nav class="top-nav" aria-label="Navigasi halaman">
+        <a href="/">00 Peta</a>
+        <a href="/penampang/" aria-current="page">01 Penampang</a>
+      </nav>
+      <div class="top-actions">
+        <button type="button" class="top-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Ubah tema tampilan">
+          <svg class="top-icon ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.5" />
+            <path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8" />
+          </svg>
+          <svg class="top-icon ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" hidden>
+            <path d="M20.2 14.4A8.5 8.5 0 0 1 9.6 3.8a8.5 8.5 0 1 0 10.6 10.6Z" />
+          </svg>
+          <span class="theme-label">Newsprint</span>
+        </button>
+      </div>
+    </header>
 
-<div class="kotak kendali" style="margin-top:14px">
-  <label for="lebar"><span>Lebar jalur<output id="lebar-o"></output></span><input type="range" id="lebar" min="10" max="250" step="5"></label>
-  <label for="mmin"><span>Magnitudo minimal<output id="mmin-o"></output></span><input type="range" id="mmin" min="4.5" max="7.5" step="0.1"></label>
-  <label for="nbola"><span>Jumlah bola fokal<output id="nbola-o"></output></span><input type="range" id="nbola" min="0" max="12" step="1"></label>
-  <label for="zmaks">Kedalaman sumbu<select id="zmaks"><option value="60">60 km</option><option value="100">100 km</option><option value="200">200 km</option><option value="300">300 km</option><option value="500">500 km</option><option value="700">700 km</option></select></label>
-  <label for="sejak">Gempa sejak<select id="sejak"><option value="0">1907 (semua)</option><option value="1964">1964</option><option value="1976">1976</option><option value="1990">1990</option><option value="2000">2000</option><option value="2010">2010</option></select></label>
-  <label for="samping">Arah pandang bola fokal<select id="samping"><option value="samping">Dari samping</option><option value="peta">Dari atas (peta)</option></select></label>
-  <label class="cek" for="skala"><input type="checkbox" id="skala">Skala mendatar dan tegak sama</label>
-  <label class="cek" for="pita"><input type="checkbox" id="pita">Rentang ketidakpastian lempeng</label>
-  <label class="cek" for="baku"><input type="checkbox" id="baku">Sembunyikan kedalaman baku 10, 33, 35 km</label>
-</div>
+    <div class="pita">
+      <div class="masthead">
+        <h1>Penampang hiposenter Indonesia</h1>
+        <p class="colophon"><span id="rentang-katalog">Gempa M ≥ 4,5 sejak 1907, bukan data live.</span> <span class="colophon-sep" aria-hidden="true">·</span> <a href="/">Kembali ke peta langsung</a></p>
+      </div>
+      <p id="status" role="status">Memuat data</p>
+      <main id="isi" hidden>
+        <div class="gulir" id="prasetel" role="group" aria-label="Garis siap pakai"></div>
+        <div class="kerja">
+          <div class="kotak">
+            <div class="wadah-peta">
+              <canvas id="peta" role="img" aria-label="Peta gempa dengan garis penampang B ke B′"></canvas>
+              <div class="alat">
+                <button type="button" id="besar" aria-label="Perbesar peta">+</button>
+                <button type="button" id="kecil" aria-label="Perkecil peta">−</button>
+                <button type="button" id="pas" aria-label="Paskan peta ke garis">
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5" /></svg>
+                </button>
+              </div>
+            </div>
+            <div class="bawah">
+              <p id="petunjuk">Seret B atau B′ untuk memutar garis, seret badan garis untuk memindahkannya.</p>
+              <button type="button" id="baru">Garis baru</button>
+              <button type="button" id="balik">Balik arah</button>
+            </div>
+          </div>
+          <div class="kotak" id="panel-penampang">
+            <p id="ringkas"></p>
+            <canvas id="penampang" role="img"></canvas>
+            <p id="tanpa-slab" class="kecil tanpa-slab" hidden>Model Slab2 tidak punya lempeng di bawah garis ini.</p>
+            <div class="tangga">
+              <i id="tangga"></i>
+              <div>
+                <span class="t0">0</span>
+                <span class="t100">100</span>
+                <span class="t200">200</span>
+                <span class="t300">300</span>
+                <span class="t500">500</span>
+                <span class="t700">700 km</span>
+              </div>
+            </div>
+          </div>
+        </div>
 
-<section class="dua">
-  <div><h2>Hiposenter berbintang</h2><div id="rincian"></div>
-    <form id="titik" novalidate><h3>Taruh bintang dari koordinat</h3>
-      <label for="t-lon">Bujur (°BT)<input type="text" inputmode="decimal" id="t-lon" placeholder="109,27" autocomplete="off"></label>
-      <label for="t-lat">Lintang<input type="text" id="t-lat" placeholder="−7,99" autocomplete="off"></label>
-      <label for="t-z">Kedalaman (km)<input type="text" inputmode="decimal" id="t-z" placeholder="67" autocomplete="off"></label>
-      <button type="submit" id="t-ok">Taruh bintang</button><p id="galat" class="galat" role="alert"></p></form></div>
-  <div><h2>Bidang nodal</h2>
-    <div class="scroll" id="kotak-tabel"><table><thead><tr><th>Gempa</th><th>M</th><th>Dalam</th><th>NP1</th><th>NP2</th></tr></thead><tbody id="tabel-bola"></tbody></table></div>
-    <p id="tanpa-bola" class="kecil" hidden>Tidak ada gempa bermekanisme fokal di jalur ini, atau jumlah bolanya nol.</p>
-    <p class="kecil">Strike/dip/rake dihitung dari tensor momen. Urutan NP1 dan NP2 hanya menurut strike terkecil, bukan tanda bidang mana yang benar-benar bergeser. Warna bola = kuadran kompresi.</p>
-    <p class="kecil" id="koordinat"></p>
-    <p class="aksi"><button type="button" id="png">Simpan gambar PNG</button><button type="button" id="csv">Simpan CSV gempa di jalur</button></p><p id="catat-unduh" class="kecil" role="status"></p></div>
-</section>
+        <div class="kotak kendali">
+          <label for="lebar"><span>Lebar jalur<output id="lebar-o"></output></span><input type="range" id="lebar" min="10" max="250" step="5" /></label>
+          <label for="mmin"><span>Magnitudo minimal<output id="mmin-o"></output></span><input type="range" id="mmin" min="4.5" max="7.5" step="0.1" /></label>
+          <label for="nbola"><span>Jumlah bola fokal<output id="nbola-o"></output></span><input type="range" id="nbola" min="0" max="12" step="1" /></label>
+          <label for="zmaks">Kedalaman sumbu<select id="zmaks"><option value="60">60 km</option><option value="100">100 km</option><option value="200">200 km</option><option value="300">300 km</option><option value="500">500 km</option><option value="700">700 km</option></select></label>
+          <label for="sejak">Gempa sejak<select id="sejak"><option value="0">1907 (semua)</option><option value="1964">1964</option><option value="1976">1976</option><option value="1990">1990</option><option value="2000">2000</option><option value="2010">2010</option></select></label>
+          <label for="samping">Arah pandang bola fokal<select id="samping"><option value="samping">Dari samping</option><option value="peta">Dari atas (peta)</option></select></label>
+          <label class="cek" for="skala"><input type="checkbox" id="skala" />Skala mendatar dan tegak sama</label>
+          <label class="cek" for="pita"><input type="checkbox" id="pita" />Rentang ketidakpastian lempeng</label>
+          <label class="cek" for="baku"><input type="checkbox" id="baku" />Sembunyikan kedalaman baku 10, 33, 35 km</label>
+          <label class="cek cek-live" for="live30"><input type="checkbox" id="live30" />Tampilkan gempa 30 hari terakhir (live)</label>
+          <p id="live-note" class="kecil live-note" role="status" hidden></p>
+        </div>
 
-<section class="data"><h2>Data dan batasannya</h2>
-  <p><b>Gempa.</b> <span id="info-katalog">49.176 gempa M ≥ 4,5 dari 4 Jan 1907 sampai 1 Jan 2027</span>, dari berkas katalog USGS untuk Slab2 (ComCat, dengan ISC-GEM untuk gempa lama) serta tambahan USGS ComCat terbaru. Sebelum 1970-an hanya gempa besar yang tercatat, jadi jumlah antarmasa tidak bisa dibandingkan.</p>
-  <p><b>Kurva lempeng.</b> Slab2 versi Februari 2018 (Hayes dkk., 2018, Science), kisi 0,05°. Kurva hanya digambar di tempat modelnya ada. Pita abu-abu adalah ketidakpastian kedalaman dari model itu sendiri.</p>
-  <p><b>Mekanisme.</b> 7.882 tensor momen, sebagian besar Global CMT dan selebihnya USGS, 1963 sampai Agustus 2021. Yang digambar adalah kopel ganda terbaiknya, di kedalaman hiposenter, bukan sentroid.</p>
-  <p><b>Kedalaman baku.</b> Banyak gempa dangkal bertumpuk di 10, 33, atau 35 km karena kedalamannya ditetapkan, bukan dihitung. Barisan mendatar di penampang berasal dari sana.</p>
-  <p><b>Topografi.</b> GEBCO pada kisi 10 menit busur (sekitar 18 km), jadi palung dan gunung tampak lebih landai. Tingginya dibesarkan dan skalanya terpisah dari sumbu kedalaman. Segitiga menandai palung.</p>
-  <p><b>Jarak.</b> Gempa diproyeksikan tegak lurus ke garis B–B′. Makin lebar jalurnya, makin kabur bentuk lempengnya, terutama kalau lempengnya melengkung.</p>
-  <p><b>Bukan peringatan.</b> Halaman ini untuk belajar dan riset. Info dan peringatan resmi tetap dari <a href="https://inatews.bmkg.go.id/">BMKG InaTEWS</a>.</p>
-</section>
-</main>
-</div>
+        <section class="dua">
+          <div>
+            <h2>Hiposenter berbintang</h2>
+            <div id="rincian"></div>
+            <form id="titik" novalidate>
+              <h3>Taruh bintang dari koordinat</h3>
+              <label for="t-lon">Bujur (°BT)<input type="text" inputmode="decimal" id="t-lon" placeholder="109,27" autocomplete="off" /></label>
+              <label for="t-lat">Lintang<input type="text" inputmode="decimal" id="t-lat" placeholder="−7,99" autocomplete="off" /></label>
+              <label for="t-z">Kedalaman (km)<input type="text" inputmode="decimal" id="t-z" placeholder="67" autocomplete="off" /></label>
+              <button type="submit" id="t-ok">Taruh bintang</button>
+              <p id="galat" class="galat" role="alert"></p>
+            </form>
+          </div>
+          <div>
+            <h2>Bidang nodal</h2>
+            <div class="scroll" id="kotak-tabel">
+              <table>
+                <thead>
+                  <tr><th>Gempa</th><th>M</th><th>Dalam</th><th>NP1</th><th>NP2</th></tr>
+                </thead>
+                <tbody id="tabel-bola"></tbody>
+              </table>
+            </div>
+            <p id="tanpa-bola" class="kecil" hidden>Tidak ada gempa bermekanisme fokal di jalur ini, atau jumlah bolanya nol.</p>
+            <p class="kecil">Strike/dip/rake dihitung dari tensor momen. Urutan NP1 dan NP2 mengikuti strike terkecil; warna bola menandai kuadran kompresi.</p>
+            <p class="kecil mono-meta" id="koordinat"></p>
+            <p class="aksi">
+              <button type="button" id="png">Simpan gambar PNG</button>
+              <button type="button" id="csv">Simpan CSV gempa di jalur</button>
+            </p>
+            <p id="catat-unduh" class="kecil" role="status"></p>
+          </div>
+        </section>
+
+        <section class="analitik-gr" id="analitik-gr">
+          <h2>Analisis Gutenberg-Richter Koridor</h2>
+          <div class="kotak gr-box">
+            <div class="gr-stats" role="group" aria-label="Ringkasan statistik Gutenberg-Richter koridor aktif">
+              <div class="gr-stat">
+                <span class="gr-lbl"><span class="gr-sym">N</span> koridor</span>
+                <strong class="gr-val" id="gr-n">—</strong>
+              </div>
+              <div class="gr-stat">
+                <span class="gr-lbl"><span class="gr-sym">Mc</span> (MAXC)</span>
+                <strong class="gr-val" id="gr-mc">—</strong>
+              </div>
+              <div class="gr-stat">
+                <span class="gr-lbl"><span class="gr-sym">b ± σb</span> (Aki-Utsu)</span>
+                <strong class="gr-val" id="gr-b">—</strong>
+              </div>
+              <div class="gr-stat">
+                <span class="gr-lbl"><span class="gr-sym">a</span>-value</span>
+                <strong class="gr-val" id="gr-a">—</strong>
+              </div>
+            </div>
+            <div class="gr-svg-wrap">
+              <svg id="gr-svg" class="gr-svg" viewBox="0 0 640 280" role="img" aria-label="Kurva frekuensi-magnitudo Gutenberg-Richter koridor aktif"></svg>
+            </div>
+            <p id="gr-note" class="kecil gr-note" role="status">Menghitung distribusi frekuensi-magnitudo untuk koridor aktif.</p>
+          </div>
+        </section>
+
+        <section class="data">
+          <h2>Data &amp; Batasan</h2>
+          <p><b>Katalog gempa.</b> <span id="info-katalog">49.176 gempa M ≥ 4,5 dari 4 Jan 1907 sampai 1 Jan 2027</span> (USGS Slab2/ComCat, ISC-GEM, dan tambahan ComCat terbaru). Pra-1970 hanya merekam gempa besar.</p>
+          <p><b>Slab2.</b> Hayes dkk. (2018, Science), kisi 0,05°; pita abu-abu menunjukkan ketidakpastian kedalaman model.</p>
+          <p><b>Mekanisme fokal.</b> 7.882 tensor momen (Global CMT &amp; USGS, 1963–Agu 2021), digambar sebagai kopel ganda pada kedalaman hiposenter.</p>
+          <p><b>Kedalaman baku.</b> Penumpukan datar pada 10, 33, atau 35 km berasal dari penetapan baku, bukan hasil inversi.</p>
+          <p><b>Topografi &amp; palung.</b> GEBCO kisi 10′ (skala tinggi terpisah dari sumbu kedalaman); segitiga menandai perpotongan palung.</p>
+          <p><b>Proyeksi &amp; peringatan.</b> Proyeksi tegak lurus ke B–B′ melebar saat jalur diperluas. Ini arsip riset, bukan sistem peringatan; info resmi dari <a href="https://inatews.bmkg.go.id/">BMKG InaTEWS</a>.</p>
+        </section>
+      </main>
+    </div>
+
     <script>
       import '../scripts/penampang/app.js';
     </script>
+
     <style is:global>
-@font-face{font-family:"Schibsted Grotesk";src:url("/fonts/SchibstedGrotesk-wght.woff2") format("woff2");font-weight:400 900;font-display:swap}
-:root{color-scheme:dark;--bg:#090d14;--panel:#0b111b;--naik:#141d2b;--garis:#2a3a52;--ink:#e8edf5;--redup:#a9b8cc;--biru:#5cc8ff;--amber:#ffb020}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
-.pita{max-width:1360px;margin:auto;padding:0 max(16px,2.4vw)}
-header{padding-block:18px 10px;display:flex;flex-wrap:wrap;gap:2px 20px;align-items:baseline}
-h1{font-size:clamp(23px,3.2vw,34px);line-height:1.1;font-weight:800;margin:0;letter-spacing:-.01em}
-header p{margin:0;color:var(--redup);font-size:15px}
-h2{font-size:21px;line-height:1.2;margin:0 0 10px;font-weight:700}h3{font-size:19px;margin:0 0 8px}
-p{max-width:70ch}a{color:var(--biru)}
-button,select,input{font:inherit;color:inherit}
-button{min-height:44px;padding:0 16px;border:1px solid var(--garis);border-radius:22px;background:var(--naik);font-weight:600;cursor:pointer}
-button[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#14100a}
-:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
-.gulir{overflow-x:auto;display:flex;gap:8px;padding:4px 2px 10px;scrollbar-width:none}.gulir button{flex:none}
-.kerja{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
-.kotak{background:var(--panel);border:1px solid var(--garis);border-radius:14px;overflow:hidden}
-.wadah-peta{position:relative;height:clamp(230px,33vh,320px)}
-#peta{width:100%;height:100%;display:block;touch-action:none}
-.alat{position:absolute;right:8px;top:8px;display:grid;gap:6px}.alat button{width:44px;padding:0;border-radius:12px;font-size:20px;background:#0b111be6}
-.alat svg{width:20px;height:20px;display:block;margin:auto}
-.bawah{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--garis)}
-.bawah p{margin:0;flex:1 1 100%;font-size:14px;color:var(--redup);line-height:1.35}
-#penampang{display:block;width:100%;cursor:pointer}
-#ringkas{margin:0;padding:12px 14px 0;font-weight:500;font-size:15px}
-.tangga{padding:8px 14px 14px;font-size:13px;color:var(--redup)}.tangga i{display:block;height:10px;border-radius:5px;margin-bottom:4px}
-.tangga div{position:relative;height:18px}.tangga span{position:absolute;white-space:nowrap;transform:translateX(-50%)}.tangga span:first-child{transform:none}.tangga span:last-child{transform:translateX(-100%)}
-.kendali{display:grid;gap:16px 26px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));padding:16px 14px}
-.kendali label{display:grid;gap:2px;font-weight:600;font-size:15px}.kendali output{float:right;color:var(--biru);font-weight:600}
-input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--biru)}
-select,input[type=text]{width:100%;height:44px;border-radius:10px;border:1px solid var(--garis);background:var(--naik);padding:0 12px;font-size:16px}
-.kendali .cek{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500}input[type=checkbox]{width:22px;height:22px;accent-color:var(--biru);flex:none;margin:0}
-section{padding-block:26px 0}
-.dua{display:grid;gap:26px 40px;grid-template-columns:minmax(0,1fr)}
-#rincian{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(96px,170px);align-items:start}
-#rincian figure{margin:0}#rincian canvas{width:100%;display:block}figcaption{font-size:13px;color:var(--redup);line-height:1.35;margin-top:6px}
-dl{margin:0}dt{font-size:14px;color:var(--redup)}dd{margin:0 0 7px;line-height:1.35}
-.aksi{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:10px 0 0}
-.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;}th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--garis);white-space:nowrap}th{font-size:14px;color:var(--redup);font-weight:600}
-.taut{min-height:44px;padding:0;border:0;background:none;color:var(--biru);text-decoration:underline;text-underline-offset:3px;font-weight:600}
-form{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:20px}form h3,form p,form button{grid-column:1/-1;margin:0}form label{font-size:14px;color:var(--redup)}
-.galat{color:#ff9aa5}.kecil{font-size:14px;color:var(--redup)}
-.data{display:grid;gap:4px 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));padding-bottom:72px}.data h2{grid-column:1/-1}.data p{margin:0 0 12px;font-size:15px}
-#status{padding:60px 0;color:var(--redup)}
-@media(min-width:900px){.kerja{grid-template-columns:minmax(0,5fr) minmax(0,8fr);align-items:start}.wadah-peta{height:400px}.dua{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-@media(max-width:600px){table{font-size:14px}th,td{padding-right:10px}}
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 15px/1.55 var(--sans);
+        overflow-x: clip;
+        transition: background-color 180ms var(--ease), color 180ms var(--ease);
+      }
+
+      #top-bar {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+      }
+
+      .pita {
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: 0 max(16px, 2.4vw);
+      }
+
+      .masthead {
+        padding-block: 22px 12px;
+        border-bottom: 1px solid var(--rule);
+        margin-bottom: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 24px;
+        align-items: baseline;
+      }
+
+      h1 {
+        font-family: var(--serif);
+        font-size: clamp(28px, 3.8vw, 42px);
+        line-height: 1.08;
+        font-weight: 400;
+        margin: 0;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+
+      .colophon {
+        margin: 0;
+        color: var(--ink-muted);
+        font: 400 12px/1.4 var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .colophon-sep {
+        margin: 0 6px;
+        color: var(--rule);
+      }
+
+      h2 {
+        font-family: var(--serif);
+        font-size: 24px;
+        line-height: 1.15;
+        font-weight: 400;
+        letter-spacing: -0.015em;
+        margin: 0 0 12px;
+        padding-top: 14px;
+        border-top: 1px solid var(--rule-strong);
+      }
+
+      h3 {
+        font-family: var(--serif);
+        font-size: 20px;
+        line-height: 1.2;
+        font-weight: 400;
+        margin: 0 0 8px;
+      }
+
+      p {
+        max-width: 70ch;
+      }
+
+      a {
+        color: var(--accent);
+        text-underline-offset: 3px;
+      }
+
+      a:hover {
+        opacity: 0.85;
+      }
+
+      .pita button,
+      .pita select,
+      .pita input {
+        font: inherit;
+        color: inherit;
+      }
+
+      .pita button {
+        min-height: 44px;
+        padding: 0 14px;
+        border: 1px solid var(--rule);
+        border-radius: 2px;
+        background: var(--surface);
+        color: var(--ink);
+        font: 500 13px/1 var(--sans);
+        cursor: pointer;
+        transition: border-color 160ms var(--ease), background-color 160ms var(--ease), color 160ms var(--ease);
+      }
+
+      .pita button:hover:not(:disabled) {
+        border-color: var(--rule-strong);
+        background: var(--surface-subtle);
+      }
+
+      .pita button[aria-pressed='true'] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 600;
+      }
+
+      .pita button[aria-pressed='true']:hover {
+        background: var(--accent);
+        border-color: var(--accent);
+        filter: brightness(1.06);
+      }
+
+      .p-idx {
+        font-family: var(--mono);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        opacity: 0.68;
+        margin-right: 6px;
+        letter-spacing: 0.02em;
+      }
+
+      .pita button[aria-pressed='true'] .p-idx {
+        opacity: 0.88;
+      }
+
+      .gulir {
+        overflow-x: auto;
+        display: flex;
+        gap: 6px;
+        padding: 2px 2px 12px;
+        scrollbar-width: none;
+      }
+
+      .gulir::-webkit-scrollbar {
+        display: none;
+      }
+
+      .gulir button {
+        flex: none;
+        white-space: nowrap;
+      }
+
+      .kerja {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .kotak {
+        background: var(--surface);
+        border: 1px solid var(--rule);
+        border-top: 2px solid var(--rule-strong);
+        border-radius: 0;
+        overflow: hidden;
+      }
+
+      .wadah-peta {
+        position: relative;
+        height: clamp(240px, 34vh, 330px);
+      }
+
+      #peta {
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+      }
+
+      .alat {
+        position: absolute;
+        right: 8px;
+        top: 8px;
+        display: grid;
+        gap: 4px;
+      }
+
+      .alat button {
+        width: 44px;
+        padding: 0;
+        border-radius: 2px;
+        font: 500 19px/1 var(--mono);
+        background: var(--surface);
+        border-color: var(--rule-strong);
+      }
+
+      .alat svg {
+        width: 18px;
+        height: 18px;
+        display: block;
+        margin: auto;
+      }
+
+      .bawah {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        padding: 10px 12px;
+        border-top: 1px solid var(--rule);
+        background: var(--surface-subtle);
+      }
+
+      .bawah p {
+        margin: 0;
+        flex: 1 1 100%;
+        font-size: 13px;
+        color: var(--ink-muted);
+        line-height: 1.4;
+      }
+
+      #penampang {
+        display: block;
+        width: 100%;
+        cursor: pointer;
+      }
+
+      #ringkas {
+        margin: 0;
+        padding: 12px 14px 4px;
+        font: 500 13px/1.4 var(--mono);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+      }
+
+      .tanpa-slab {
+        margin: 0;
+        padding: 0 14px 8px;
+      }
+
+      .tangga {
+        padding: 8px 14px 14px;
+        font: 400 11px/1.2 var(--mono);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-muted);
+      }
+
+      .tangga i {
+        display: block;
+        height: 8px;
+        border-radius: 0;
+        margin-bottom: 6px;
+        border: 1px solid var(--rule);
+      }
+
+      .tangga div {
+        position: relative;
+        height: 16px;
+      }
+
+      .tangga span {
+        position: absolute;
+        white-space: nowrap;
+        transform: translateX(-50%);
+      }
+
+      .tangga .t0 {
+        left: 0;
+        transform: none;
+      }
+
+      .tangga .t100 {
+        left: 14.3%;
+      }
+
+      .tangga .t200 {
+        left: 28.6%;
+      }
+
+      .tangga .t300 {
+        left: 42.9%;
+      }
+
+      .tangga .t500 {
+        left: 71.4%;
+      }
+
+      .tangga .t700 {
+        left: 100%;
+        transform: translateX(-100%);
+      }
+
+      .kendali {
+        margin-top: 14px;
+        display: grid;
+        gap: 16px 26px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+        padding: 16px 14px;
+      }
+
+      .kendali label {
+        display: grid;
+        gap: 4px;
+        font: 500 13px/1.3 var(--sans);
+        color: var(--ink);
+      }
+
+      .kendali output {
+        float: right;
+        font-family: var(--mono);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        color: var(--accent);
+        font-weight: 500;
+      }
+
+      input[type='range'] {
+        width: 100%;
+        height: 44px;
+        margin: 0;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      .pita select,
+      .pita input[type='text'] {
+        width: 100%;
+        height: 44px;
+        border-radius: 2px;
+        border: 1px solid var(--rule);
+        background: var(--surface-subtle);
+        color: var(--ink);
+        padding: 0 12px;
+        font: 400 14px/1 var(--sans);
+      }
+
+      .pita input[type='text'] {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .kendali .cek {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-height: 44px;
+        font-weight: 400;
+        color: var(--ink);
+        cursor: pointer;
+      }
+
+      input[type='checkbox'] {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--accent);
+        flex: none;
+        margin: 0;
+        cursor: pointer;
+      }
+
+      .kendali .cek-live {
+        font-weight: 500;
+        color: var(--accent);
+      }
+
+      .live-note {
+        grid-column: 1 / -1;
+        margin: -6px 0 0;
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--ink-muted);
+      }
+
+      .live-note.is-error {
+        color: var(--crimson);
+      }
+
+      .live-badge {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 1px 6px;
+        border: 1px solid var(--accent);
+        color: var(--accent);
+        font: 500 10px/1.3 var(--mono);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        vertical-align: middle;
+      }
+
+      .pager-pill {
+        display: inline-block;
+        padding: 1px 7px;
+        border-radius: 2px;
+        font: 500 11px/1.4 var(--mono);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        border: 1px solid var(--rule-strong);
+      }
+
+      .pager-green {
+        background: var(--accent-soft);
+        color: var(--ok);
+        border-color: var(--ok);
+      }
+
+      .pager-yellow {
+        background: var(--ochre);
+        color: var(--ochre-ink);
+        border-color: var(--warn);
+      }
+
+      .pager-orange {
+        background: var(--surface-subtle);
+        color: var(--felt);
+        border-color: var(--felt);
+      }
+
+      .pager-red {
+        background: var(--surface-subtle);
+        color: var(--crimson);
+        border-color: var(--crimson);
+      }
+
+      .analitik-gr {
+        padding-block: 28px 0;
+      }
+
+      .gr-box {
+        padding: 0;
+      }
+
+      .gr-stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        border-bottom: 1px solid var(--rule);
+        background: var(--surface-subtle);
+      }
+
+      .gr-stat {
+        padding: 12px 14px;
+        border-right: 1px solid var(--rule);
+        display: grid;
+        gap: 3px;
+      }
+
+      .gr-stat:last-child {
+        border-right: 0;
+      }
+
+      .gr-lbl {
+        font: 500 11px/1.2 var(--mono);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--ink-muted);
+      }
+
+      .gr-sym {
+        text-transform: none;
+        letter-spacing: 0;
+      }
+
+      .gr-val {
+        font: 500 18px/1.2 var(--mono);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+      }
+
+      .gr-svg-wrap {
+        padding: 12px 14px 4px;
+        overflow: hidden;
+      }
+
+      .gr-svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 300px;
+      }
+
+      .gr-note {
+        margin: 0;
+        padding: 8px 14px 14px;
+        border-top: 1px solid var(--rule);
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--ink-muted);
+      }
+
+      .gr-note.is-warn {
+        color: var(--warn);
+      }
+
+      @media (max-width: 640px) {
+        .gr-stats {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .gr-stat:nth-child(2) {
+          border-right: 0;
+        }
+
+        .gr-stat:nth-child(1),
+        .gr-stat:nth-child(2) {
+          border-bottom: 1px solid var(--rule);
+        }
+
+        .gr-val {
+          font-size: 16px;
+        }
+      }
+
+      section {
+        padding-block: 28px 0;
+      }
+
+      .dua {
+        display: grid;
+        gap: 28px 40px;
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      #rincian {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: minmax(0, 1fr) minmax(96px, 168px);
+        align-items: start;
+      }
+
+      #rincian figure {
+        margin: 0;
+      }
+
+      #rincian canvas {
+        width: 100%;
+        display: block;
+      }
+
+      figcaption {
+        font: 400 12px/1.35 var(--mono);
+        color: var(--ink-muted);
+        margin-top: 6px;
+      }
+
+      dl {
+        margin: 0;
+      }
+
+      dt {
+        font: 500 11px/1.3 var(--mono);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--ink-muted);
+      }
+
+      dd {
+        margin: 2px 0 9px;
+        font-size: 14px;
+        line-height: 1.4;
+      }
+
+      .aksi {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        align-items: center;
+        margin: 12px 0 0;
+      }
+
+      .scroll {
+        overflow-x: auto;
+      }
+
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 8px 12px 8px 0;
+        border-bottom: 1px solid var(--rule);
+        white-space: nowrap;
+      }
+
+      th {
+        font: 500 11px/1.2 var(--mono);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--ink-muted);
+        border-bottom: 1.5px solid var(--rule-strong);
+      }
+
+      td:nth-child(n + 2) {
+        font-family: var(--mono);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .pita .taut {
+        min-height: 44px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--accent);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        font-weight: 500;
+      }
+
+      .pita .taut:hover {
+        background: none;
+        opacity: 0.8;
+      }
+
+      form {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-top: 22px;
+        padding-top: 16px;
+        border-top: 1px solid var(--rule);
+      }
+
+      form h3,
+      form p,
+      form button {
+        grid-column: 1 / -1;
+        margin: 0;
+      }
+
+      form label {
+        font: 500 12px/1.3 var(--mono);
+        color: var(--ink-muted);
+        display: grid;
+        gap: 4px;
+      }
+
+      .galat {
+        color: var(--crimson);
+        font-size: 13px;
+      }
+
+      .kecil {
+        font-size: 13px;
+        color: var(--ink-muted);
+        line-height: 1.45;
+      }
+
+      .mono-meta {
+        font-family: var(--mono);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .data {
+        display: grid;
+        gap: 6px 36px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        margin-top: 28px;
+        padding-bottom: 72px;
+      }
+
+      .data h2 {
+        grid-column: 1 / -1;
+      }
+
+      .data p {
+        margin: 0 0 10px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--rule);
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--ink-muted);
+      }
+
+      .data p b {
+        color: var(--ink);
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 500;
+      }
+
+      #status {
+        padding: 60px 0;
+        font-family: var(--mono);
+        font-size: 13px;
+        color: var(--ink-muted);
+      }
+
+      @media (min-width: 900px) {
+        .kerja {
+          grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+          align-items: start;
+        }
+
+        .wadah-peta {
+          height: 410px;
+        }
+
+        .dua {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        }
+      }
+
+      @media (max-width: 600px) {
+        table {
+          font-size: 13px;
+        }
+
+        th,
+        td {
+          padding-right: 10px;
+        }
+      }
     </style>
   </body>
 </html>

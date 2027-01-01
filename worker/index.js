@@ -11,22 +11,91 @@ const RETAIN_SECONDS = 30 * 24 * 3600;
 const STALE_SECONDS = 10 * 60;
 const SOURCES = ['USGS', 'BMKG_live30', 'BMKG_gempaQL', 'BMKG_auto', 'BMKG_dirasakan', 'BMKG_terkini'];
 const VALID_HOURS = [24, 72, 168, 720];
-const CACHE_VER = 3;
+const CACHE_VER = 5;
 const ROWS_PER_INSERT = 5; // 15 kolom x 5 baris = 75 parameter (< batas 100 parameter D1)
+const AI_MODELS = ['@cf/aisingapore/gemma-sea-lion-v4-27b-it', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
+const AI_MONTHLY_CAP_USD = 3.50;
+const AI_FREE_NEURONS_PER_DAY = 10000;
+const AI_FREE_NEURONS_MONTHLY_BUFFER = 250000;
+const AI_USD_PER_1K_NEURONS = 0.011;
+const AI_MODEL_RATES = {
+  '@cf/aisingapore/gemma-sea-lion-v4-27b-it': { inPer1M: 31876, outPer1M: 50488 },
+  '@cf/meta/llama-3.3-70b-instruct-fp8-fast': { inPer1M: 26636, outPer1M: 204818 }
+};
+const AI_BRIEF_MIN_INTERVAL_SEC = 30 * 60;
+const AI_BRIEF_MAX_AGE_SEC = 6 * 3600;
+const AI_DIGEST_MIN_INTERVAL_SEC = 6 * 3600;
+const AI_EXPLAIN_TTL_SEC = 24 * 3600;
+const AI_EXPLAINS_MAX_ENTRIES = 60;
+const AI_EXPLAINS_RETAIN_SEC = 30 * 24 * 3600;
+const LIVE_ENRICH_WINDOW_SEC = 14 * 24 * 3600;
+const LIVE_ENRICH_RECHECK_SEC = 30 * 60;
+const LIVE_ENRICH_MAX_ATTEMPTS = 3;
+const LIVE_ENRICH_MAX_PER_RUN = 3;
+const PAGER_LEVELS = new Set(['green', 'yellow', 'orange', 'red']);
+const EVENT_ID_RX = /^[A-Za-z0-9._:-]{2,64}$/;
+const AI_RATE_WINDOW_SEC = 10 * 60;
+const AI_RATE_GLOBAL_MAX = 20;
+const AI_RATE_ACTOR_MAX = 5;
+const aiExplainRates = new Map();
+
+const BRIEF_SYSTEM_PROMPT =
+  'Kamu adalah asisten komunikasi risiko gempa Indonesia yang tenang, akurat, dan netral. ' +
+  'Ringkas aktivitas gempa 24 jam dalam 2–3 kalimat bahasa Indonesia biasa (tanpa markdown, tanpa bullet) hanya berdasarkan fakta yang diberikan. ' +
+  'Jangan memprediksi gempa susulan atau gempa besar, jangan mengklaim penyebab sesar/megathrust secara pasti, dan ingatkan bahwa peringatan resmi tetap mengacu pada BMKG InaTEWS.';
+
+const DIGEST_7D_SYSTEM_PROMPT =
+  'Kamu adalah asisten komunikasi risiko gempa Indonesia yang tenang, akurat, dan netral. ' +
+  'Susun ringkasan tektonik 7 hari dalam 2–3 kalimat bahasa Indonesia biasa (tanpa markdown, tanpa bullet) hanya berdasarkan statistik yang diberikan. ' +
+  'Jangan memprediksi gempa susulan atau gempa besar, jangan mengklaim penyebab sesar/megathrust secara pasti, dan ingatkan bahwa peringatan resmi tetap mengacu pada BMKG InaTEWS.';
+
+const EXPLAIN_SYSTEM_PROMPT =
+  'Kamu adalah asisten informasi seismologi Indonesia yang tenang dan faktual. ' +
+  'Jelaskan data satu kejadian gempa dalam 2–3 kalimat bahasa Indonesia biasa (tanpa markdown, tanpa bullet) hanya berdasarkan angka dan keterangan yang diberikan: ' +
+  'artinya magnitudo dan kategori kedalaman terhadap potensi guncangan di permukaan, mekanisme fokus jika tersedia, laporan dirasakan jika ada, serta catatan bahwa informasi/peringatan resmi tetap mengacu pada BMKG InaTEWS.';
 
 const CSP = [
   "default-src 'self'",
   "script-src 'self' https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://tiles.openfreemap.org https://s3.amazonaws.com https://server.arcgisonline.com",
-  "connect-src 'self' https://tiles.openfreemap.org https://s3.amazonaws.com https://server.arcgisonline.com https://cloudflareinsights.com",
-  "font-src 'self' https://tiles.openfreemap.org",
+  "img-src 'self' data: blob: https://tiles.openfreemap.org https://s3.amazonaws.com https://server.arcgisonline.com https://*.basemaps.cartocdn.com https://tile.openstreetmap.org",
+  "connect-src 'self' https://tiles.openfreemap.org https://s3.amazonaws.com https://server.arcgisonline.com https://*.basemaps.cartocdn.com https://tile.openstreetmap.org https://cloudflareinsights.com wss://www.seismicportal.eu",
+  "font-src 'self'",
   "worker-src 'self' blob:",
   "child-src blob:",
   "frame-ancestors 'none'",
   "base-uri 'none'",
   "form-action 'none'"
 ].join('; ');
+
+const SCANNER_DOTENV_RE = /(?:^|\/)\.env(?:$|[._-])|\.env(?:\.[a-z0-9_-]+)?$/i;
+const SCANNER_EXT_RE =
+  /\.(?:php[0-9]?|phtml|phar|asp|aspx|jsp|jspx|cgi|pl|py|sh|sql|sqlite3?|dump|zip|rar|7z|tar|gz|tgz|bz2|xz|bak|old|orig|save|swp|swo|log|ya?ml|ini|conf|config)$/i;
+const SCANNER_PREFIX_RE =
+  /^\/(?:wp-(?:admin|content|includes|json|login|config|cron|signup|trackback)(?:\/|$|\.)|wordpress(?:\/|$)|xmlrpc\.php$|phpmyadmin(?:\/|$)|pma(?:\/|$)|adminer(?:\/|$|\.)|cgi-bin(?:\/|$)|vendor\/|___proxy_subdomain|livewire\/|telescope(?:\/|$)|_profiler(?:\/|$)|actuator(?:\/|$)|server-status$|admin\/login(?:\/|$)|\.(?:git|svn|hg|aws|ssh|docker|vscode|DS_Store)(?:\/|$))/i;
+
+export function isScannerProbePath(pathname) {
+  if (typeof pathname !== 'string' || pathname.length === 0) return false;
+  if (pathname.includes('\0') || pathname.includes('\\')) return true;
+  let decoded = pathname;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return true;
+  }
+  if (decoded.includes('\0') || decoded.includes('\\')) return true;
+  return (
+    SCANNER_DOTENV_RE.test(decoded) ||
+    SCANNER_EXT_RE.test(decoded) ||
+    SCANNER_PREFIX_RE.test(decoded)
+  );
+}
+
+const TILE_ROUTE_RX = /^\/api\/tiles\/(dark|dark_ref|light|light_ref|esri)\/(\d{1,2})\/(\d+)\/(\d+)\.(png|jpg)$/;
+const TILE_HEADERS = {
+  'User-Agent': 'Sentinel-Transbulent/1.0 (+https://quake.transbulent.id)',
+  Accept: 'image/png,image/jpeg,image/*,*/*'
+};
 
 const MMI_MAP = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 };
 const FETCH_HEADERS = {
@@ -37,8 +106,11 @@ const FETCH_HEADERS = {
 function securityHeaders(headers) {
   headers.set('Content-Security-Policy', CSP);
   headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('X-Frame-Options', 'DENY');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   headers.set('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
+  headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  headers.set('Cross-Origin-Resource-Policy', 'same-origin');
   headers.set('Strict-Transport-Security', 'max-age=31536000');
   return headers;
 }
@@ -61,6 +133,14 @@ function snapHours(raw) {
 
 function quakeCacheRequest(hours) {
   return new Request(`https://cache.quake.transbulent.internal/api/quakes?v=${CACHE_VER}&hours=${hours}`, { method: 'GET' });
+}
+
+function briefCacheRequest() {
+  return new Request(`https://cache.quake.transbulent.internal/api/brief?v=${CACHE_VER}`, { method: 'GET' });
+}
+
+function explainCacheRequest(id) {
+  return new Request(`https://cache.quake.transbulent.internal/api/explain?v=${CACHE_VER}&id=${encodeURIComponent(id)}`, { method: 'GET' });
 }
 
 function inBbox(lat, lon) {
@@ -224,8 +304,8 @@ function parseBmkgAdvisory(item) {
   };
 }
 
-async function fetchJson(url) {
-  const res = await fetch(url, { headers: FETCH_HEADERS, signal: AbortSignal.timeout(18000) });
+async function fetchJson(url, timeoutMs = 18000) {
+  const res = await fetch(url, { headers: FETCH_HEADERS, signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
@@ -246,9 +326,542 @@ async function readMetaJson(env, key) {
   }
 }
 
+async function upsertMeta(db, key, value) {
+  await db
+    .prepare('INSERT INTO meta (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value')
+    .bind(key, JSON.stringify(value))
+    .run();
+}
+
+function monthKey(nowSec) {
+  return new Date(nowSec * 1000).toISOString().slice(0, 7);
+}
+
+function estimateTokens(value) {
+  const chars = typeof value === 'number' ? value : String(value || '').length;
+  return Math.ceil(chars / 3.2);
+}
+
+function estimateNeurons(model, inTokens, outTokens) {
+  const rate = AI_MODEL_RATES[model] || AI_MODEL_RATES[AI_MODELS[1]];
+  return (inTokens / 1e6) * rate.inPer1M + (outTokens / 1e6) * rate.outPer1M;
+}
+
+function computeEstUsd(estNeurons) {
+  const paidNeurons = Math.max(0, (Number(estNeurons) || 0) - AI_FREE_NEURONS_MONTHLY_BUFFER);
+  return Number(((paidNeurons / 1000) * AI_USD_PER_1K_NEURONS).toFixed(6));
+}
+
+function normalizeBudget(raw, nowSec) {
+  const month = monthKey(nowSec);
+  if (!raw || typeof raw !== 'object' || raw.month !== month) {
+    return {
+      month,
+      calls: 0,
+      brief_calls: 0,
+      digest_calls: 0,
+      precompute_calls: 0,
+      est_neurons: 0,
+      est_usd: 0,
+      cap_usd: AI_MONTHLY_CAP_USD,
+      updated_at: nowSec
+    };
+  }
+  const estNeurons = Number.isFinite(raw.est_neurons) ? raw.est_neurons : 0;
+  const estUsd = Number.isFinite(raw.est_usd) ? raw.est_usd : computeEstUsd(estNeurons);
+  return {
+    month,
+    calls: Number(raw.calls) || 0,
+    brief_calls: Number(raw.brief_calls) || 0,
+    digest_calls: Number(raw.digest_calls) || 0,
+    precompute_calls: Number(raw.precompute_calls) || 0,
+    est_neurons: Number(estNeurons.toFixed(2)),
+    est_usd: Number(estUsd.toFixed(6)),
+    cap_usd: AI_MONTHLY_CAP_USD,
+    updated_at: Number(raw.updated_at) || nowSec
+  };
+}
+
+function addBudgetUsage(budget, kind, aiResult, nowSec) {
+  const estNeurons = Number((budget.est_neurons + (aiResult.neurons || 0)).toFixed(2));
+  const next = {
+    ...budget,
+    calls: budget.calls + 1,
+    brief_calls: budget.brief_calls + (kind === 'brief' ? 1 : 0),
+    digest_calls: budget.digest_calls + (kind === 'digest' ? 1 : 0),
+    precompute_calls: budget.precompute_calls + (kind === 'precompute' ? 1 : 0),
+    est_neurons: estNeurons,
+    est_usd: computeEstUsd(estNeurons),
+    cap_usd: AI_MONTHLY_CAP_USD,
+    updated_at: nowSec
+  };
+  return next;
+}
+
+function finiteNumber(raw) {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
+function roundNumber(raw, digits = 1) {
+  const n = finiteNumber(raw);
+  return n === null ? null : Number(n.toFixed(digits));
+}
+
+function parseNodalPlane(props, prefix) {
+  const strike = roundNumber(props?.[`${prefix}-strike`], 1);
+  const dip = roundNumber(props?.[`${prefix}-dip`], 1);
+  const rake = roundNumber(props?.[`${prefix}-rake`], 1);
+  if (strike === null || dip === null || rake === null) return null;
+  return { strike, dip, rake };
+}
+
+function parseUsgsMomentTensor(products) {
+  if (!products || typeof products !== 'object') return null;
+  const mtProps = products['moment-tensor']?.[0]?.properties || null;
+  const fmProps = products['focal-mechanism']?.[0]?.properties || null;
+  const primary = mtProps || fmProps;
+  if (!primary || typeof primary !== 'object') return null;
+
+  const np1 = parseNodalPlane(mtProps, 'nodal-plane-1') || parseNodalPlane(fmProps, 'nodal-plane-1');
+  const np2 = parseNodalPlane(mtProps, 'nodal-plane-2') || parseNodalPlane(fmProps, 'nodal-plane-2');
+  const tensorKeys = ['mrr', 'mtt', 'mpp', 'mrt', 'mrp', 'mtp'];
+  const tensor = {};
+  let hasTensor = false;
+  for (const k of tensorKeys) {
+    const val = finiteNumber(mtProps?.[`tensor-${k}`] ?? fmProps?.[`tensor-${k}`]);
+    if (val !== null) {
+      tensor[k] = val;
+      hasTensor = true;
+    }
+  }
+  if (!np1 && !np2 && !hasTensor) return null;
+  const mt = { src: 'USGS' };
+  if (np1) mt.np1 = np1;
+  if (np2) mt.np2 = np2;
+  if (hasTensor) Object.assign(mt, tensor);
+  return mt;
+}
+
+function formatFocalSummary(mt) {
+  if (!mt || typeof mt !== 'object') return null;
+  const parts = [];
+  if (mt.np1) parts.push(`NP1 strike ${mt.np1.strike}°, dip ${mt.np1.dip}°, rake ${mt.np1.rake}°`);
+  if (mt.np2) parts.push(`NP2 strike ${mt.np2.strike}°, dip ${mt.np2.dip}°, rake ${mt.np2.rake}°`);
+  if (!parts.length) return null;
+  return `${parts.join('; ')} (${mt.src || 'USGS'})`;
+}
+
+async function enrichRecentEvents(env, nowSec) {
+  const raw = await readMetaJson(env, 'live_enrich_v1');
+  const map = raw && typeof raw === 'object' && !Array.isArray(raw) ? { ...raw } : {};
+  let dirty = false;
+
+  for (const [id, entry] of Object.entries(map)) {
+    const refTs = Number(entry?.ts || entry?.checked_at || 0);
+    if (!refTs || nowSec - refTs > RETAIN_SECONDS) {
+      delete map[id];
+      dirty = true;
+    }
+  }
+
+  const res = await env.DB.prepare(
+    'SELECT id, origin_ts, lat, lon, mag, bmkg_dirasakan FROM quakes WHERE origin_ts >= ? AND (mag >= 5.0 OR (bmkg_dirasakan IS NOT NULL AND mag >= 4.5)) ORDER BY origin_ts DESC LIMIT 30'
+  )
+    .bind(nowSec - LIVE_ENRICH_WINDOW_SEC)
+    .all();
+
+  const candidates = (res.results || [])
+    .filter((r) => inBbox(r.lat, r.lon))
+    .filter((r) => {
+      const prev = map[r.id];
+      if (prev?.mt) return false;
+      if ((prev?.attempts || 0) >= LIVE_ENRICH_MAX_ATTEMPTS) return false;
+      if (prev?.checked_at && nowSec - prev.checked_at <= LIVE_ENRICH_RECHECK_SEC) return false;
+      return true;
+    })
+    .slice(0, LIVE_ENRICH_MAX_PER_RUN);
+
+  for (const c of candidates) {
+    const prev = map[c.id] || { ts: c.origin_ts, mt: null, pager: null, emscFelt: null, attempts: 0, checked_at: 0 };
+    const next = {
+      ...prev,
+      ts: c.origin_ts,
+      attempts: (Number(prev.attempts) || 0) + 1,
+      checked_at: nowSec
+    };
+
+    if (!c.id.startsWith('bmg') && !c.id.startsWith('bmkg:')) {
+      try {
+        const detailUrl = `${USGS_BASE}?eventid=${encodeURIComponent(c.id)}&format=geojson`;
+        const detail = await fetchJson(detailUrl, 8000);
+        const props = detail?.properties;
+        if (props && typeof props === 'object') {
+          if (PAGER_LEVELS.has(props.alert)) next.pager = props.alert;
+          const parsedMt = parseUsgsMomentTensor(props.products);
+          if (parsedMt) next.mt = parsedMt;
+        }
+      } catch {
+        // Kegagalan pengayaan USGS tidak menggagalkan cron utama
+      }
+    }
+
+    if (!next.mt || !next.emscFelt) {
+      try {
+        const start = new Date((c.origin_ts - 90) * 1000).toISOString().slice(0, 19);
+        const end = new Date((c.origin_ts + 90) * 1000).toISOString().slice(0, 19);
+        const minlat = Math.max(BBOX.minLat, c.lat - 1.0).toFixed(2);
+        const maxlat = Math.min(BBOX.maxLat, c.lat + 1.0).toFixed(2);
+        const minlon = Math.max(BBOX.minLon, c.lon - 1.0).toFixed(2);
+        const maxlon = Math.min(BBOX.maxLon, c.lon + 1.0).toFixed(2);
+        const emscUrl =
+          `https://www.seismicportal.eu/fdsnws/event/1/query?format=json&start=${start}&end=${end}` +
+          `&minlat=${minlat}&maxlat=${maxlat}&minlon=${minlon}&maxlon=${maxlon}&limit=3`;
+        const emsc = await fetchJson(emscUrl, 6000);
+        const features = Array.isArray(emsc?.features) ? emsc.features : [];
+        for (const f of features) {
+          const fp = f?.properties;
+          const [elon, elat] = f?.geometry?.coordinates || [];
+          const ets = parseUtcStamp(fp?.time, false);
+          if (!fp || ets === null || !Number.isFinite(elat) || !Number.isFinite(elon)) continue;
+          if (Math.abs(ets - c.origin_ts) > 90 || haversineKm(c.lat, c.lon, elat, elon) > 95) continue;
+          const feltCount = finiteNumber(fp.felt);
+          if (feltCount !== null && feltCount > 0) {
+            next.emscFelt = Math.round(feltCount);
+            break;
+          }
+        }
+      } catch {
+        // Kegagalan EMSC dibungkam agar tidak mengganggu status kesehatan cron
+      }
+    }
+
+    map[c.id] = next;
+    dirty = true;
+  }
+
+  if (dirty) {
+    await upsertMeta(env.DB, 'live_enrich_v1', map);
+  }
+  return map;
+}
+
 async function purgeCache() {
   const cache = caches.default;
-  await Promise.allSettled(VALID_HOURS.map((h) => cache.delete(quakeCacheRequest(h))));
+  await Promise.allSettled([
+    ...VALID_HOURS.map((h) => cache.delete(quakeCacheRequest(h))),
+    cache.delete(briefCacheRequest())
+  ]);
+}
+
+function depthBandLabel(depthKm) {
+  const d = Number(depthKm);
+  if (!Number.isFinite(d) || d <= 60) return 'dangkal (<=60 km)';
+  if (d <= 300) return 'menengah (60-300 km)';
+  return 'dalam (>300 km)';
+}
+
+function extractAiText(res) {
+  if (typeof res === 'string') return res;
+  if (typeof res?.response === 'string') return res.response;
+  const content = res?.choices?.[0]?.message?.content;
+  return typeof content === 'string' ? content : '';
+}
+
+function sanitizeAiText(raw) {
+  if (typeof raw !== 'string') return null;
+  let text = raw
+    .replace(/[*_`>#]/g, '')
+    .replace(/^\s*[-•]\s+/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (text.length < 35 || text.length > 750) return null;
+  if (/\b(segera evakuasi|peringatan dini aktif|awas tsunami sekarang)\b/i.test(text)) return null;
+  return text;
+}
+
+async function runWorkersAi(env, systemPrompt, userPrompt, maxTokens = 240) {
+  if (!env?.AI || typeof env.AI.run !== 'function') return null;
+  const inTokens = estimateTokens(systemPrompt) + estimateTokens(userPrompt);
+  for (const model of AI_MODELS) {
+    try {
+      const res = await env.AI.run(model, {
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ],
+        max_tokens: maxTokens,
+        temperature: 0.2
+      });
+      const text = sanitizeAiText(extractAiText(res));
+      if (text) {
+        const outTokens = estimateTokens(text);
+        const neurons = estimateNeurons(model, inTokens, outTokens);
+        return { text, model, inTokens, outTokens, neurons };
+      }
+    } catch {
+      // Coba model cadangan atau fallback deterministik
+    }
+  }
+  return null;
+}
+
+function consumeExplainRateLimit(request, nowSec) {
+  const rawIp = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const actorKey = `ip:${rawIp.slice(0, 48)}`;
+  const windowCutoff = nowSec - AI_RATE_WINDOW_SEC;
+  for (const [k, stamps] of aiExplainRates) {
+    const fresh = stamps.filter((ts) => ts >= windowCutoff);
+    if (fresh.length) aiExplainRates.set(k, fresh);
+    else aiExplainRates.delete(k);
+  }
+  const globalStamps = aiExplainRates.get('global') || [];
+  const actorStamps = aiExplainRates.get(actorKey) || [];
+  if (globalStamps.length >= AI_RATE_GLOBAL_MAX || actorStamps.length >= AI_RATE_ACTOR_MAX) {
+    return false;
+  }
+  globalStamps.push(nowSec);
+  actorStamps.push(nowSec);
+  aiExplainRates.set('global', globalStamps);
+  aiExplainRates.set(actorKey, actorStamps);
+  return true;
+}
+
+function summarizeEventsForBrief(rows) {
+  const valid = (rows || []).filter((r) => inBbox(r.lat, r.lon));
+  let shallow = 0;
+  let deep = 0;
+  let feltCount = 0;
+  let maxEvent = null;
+  let latestFelt = null;
+  const areaCounts = new Map();
+
+  for (const r of valid) {
+    if ((r.depth_km || 0) <= 60) shallow += 1;
+    else deep += 1;
+    if (r.bmkg_dirasakan) {
+      feltCount += 1;
+      if (!latestFelt || r.origin_ts > latestFelt.origin_ts) latestFelt = r;
+    }
+    if (!maxEvent || r.mag > maxEvent.mag || (r.mag === maxEvent.mag && r.origin_ts > maxEvent.origin_ts)) {
+      maxEvent = r;
+    }
+    const area = (r.bmkg_wilayah || r.place || 'Perairan Indonesia').trim();
+    areaCounts.set(area, (areaCounts.get(area) || 0) + 1);
+  }
+
+  const topAreas = [...areaCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([area, count]) => `${area} (${count})`);
+
+  return { total: valid.length, shallow, deep, feltCount, maxEvent, latestFelt, topAreas };
+}
+
+function buildDeterministicBrief(stats) {
+  if (!stats.total) {
+    return 'Belum ada kejadian gempa tercatat dalam 24 jam terakhir pada katalog aktif. Informasi dan peringatan resmi tetap mengacu pada BMKG InaTEWS.';
+  }
+  const maxPlace = stats.maxEvent ? stats.maxEvent.bmkg_wilayah || stats.maxEvent.place || 'Indonesia' : 'Indonesia';
+  const maxPart = stats.maxEvent
+    ? ` Magnitudo terbesar tercatat M${Number(stats.maxEvent.mag).toFixed(1)} di ${maxPlace} pada kedalaman ${Math.round(stats.maxEvent.depth_km)} km.`
+    : '';
+  const feltPart = stats.feltCount > 0 ? ` Tercatat ${stats.feltCount} kejadian dirasakan menurut BMKG.` : '';
+  return `Dalam 24 jam terakhir tercatat ${stats.total} gempa di kawasan Indonesia (${stats.shallow} dangkal <=60 km, ${stats.deep} menengah/dalam >60 km).${maxPart}${feltPart} Pantau info resmi BMKG InaTEWS untuk peringatan aktif.`;
+}
+
+function buildDeterministicExplain(row, mt = null) {
+  const magStr = `M${Number(row.mag).toFixed(1)}${row.mag_type && row.mag_type !== 'Mw/ML' ? ` (${row.mag_type})` : ''}`;
+  const depthNum = Math.round(Number(row.depth_km) || 10);
+  const place = row.bmkg_wilayah || row.place || 'Perairan Indonesia';
+  const band = depthBandLabel(row.depth_km);
+  const depthNote =
+    depthNum <= 60
+      ? 'Gempa dangkal umumnya dapat menghasilkan guncangan permukaan lebih terasa di sekitar episenter.'
+      : 'Karena hiposenter berada pada kedalaman menengah hingga dalam, energi guncangan cenderung lebih tersebar saat mencapai permukaan.';
+  const focalSummary = formatFocalSummary(mt);
+  const focalNote = focalSummary ? ` Ringkasan mekanisme fokus: ${focalSummary}.` : '';
+  const feltNote = row.bmkg_dirasakan ? ` Laporan dirasakan BMKG: ${row.bmkg_dirasakan}.` : '';
+  const potensiNote = row.potensi ? ` Keterangan katalog BMKG (bukan peringatan aktif): ${row.potensi}.` : '';
+  return `Gempa ${magStr} di ${place} tercatat pada kedalaman ${depthNum} km (${band}). ${depthNote}${focalNote}${feltNote}${potensiNote} Untuk informasi dan peringatan resmi, tetap ikuti BMKG InaTEWS.`;
+}
+
+function buildExplainUserPrompt(row, mt = null) {
+  const place = row.bmkg_wilayah || row.place || 'Perairan Indonesia';
+  const focalSummary = formatFocalSummary(mt);
+  const lines = [
+    `ID: ${row.id}`,
+    `Magnitudo: M${Number(row.mag).toFixed(1)}${row.mag_type && row.mag_type !== 'Mw/ML' ? ` (${row.mag_type})` : ''}`,
+    `Kedalaman: ${Math.round(Number(row.depth_km) || 10)} km (${depthBandLabel(row.depth_km)})`,
+    `Lokasi: ${place}`,
+    `Sumber katalog: ${row.source}`,
+    `Dirasakan BMKG: ${row.bmkg_dirasakan || 'tidak ada laporan'}`,
+    `Keterangan katalog BMKG (bukan peringatan aktif): ${row.potensi || 'tidak ada'}`
+  ];
+  if (focalSummary) lines.push(`Mekanisme fokus: ${focalSummary}`);
+  return lines.join('\n');
+}
+
+async function maybeRefreshAiBrief(env, now, budget) {
+  if (!env?.AI || typeof env.AI.run !== 'function' || budget.est_usd >= AI_MONTHLY_CAP_USD) return budget;
+  const since = now - 24 * 3600;
+  const [prev, detRes] = await Promise.all([
+    readMetaJson(env, 'ai_brief_24h'),
+    env.DB.prepare(
+      'SELECT id, origin_ts, lon, lat, depth_km, mag, place, bmkg_wilayah, bmkg_dirasakan FROM quakes WHERE origin_ts >= ? ORDER BY origin_ts DESC'
+    )
+      .bind(since)
+      .all()
+  ]);
+
+  const stats = summarizeEventsForBrief(detRes.results || []);
+  if (stats.total === 0) return budget;
+
+  const fingerprint = `${stats.total}:${stats.maxEvent?.id || ''}:${stats.latestFelt?.id || ''}`;
+  if (prev?.fingerprint === fingerprint && now - (prev.generated_at || 0) < AI_BRIEF_MAX_AGE_SEC - 600) {
+    return budget;
+  }
+
+  const significantId = `${stats.maxEvent && stats.maxEvent.mag >= 5.0 ? stats.maxEvent.id : ''}|${stats.latestFelt?.id || ''}`;
+  if (prev?.generated_at && now - prev.generated_at < AI_BRIEF_MIN_INTERVAL_SEC && prev.significant_id === significantId) {
+    return budget;
+  }
+
+  const maxPlace = stats.maxEvent ? stats.maxEvent.bmkg_wilayah || stats.maxEvent.place || 'Indonesia' : '-';
+  const latestFeltPlace = stats.latestFelt
+    ? `${stats.latestFelt.bmkg_wilayah || stats.latestFelt.place || 'Indonesia'} (M${Number(stats.latestFelt.mag).toFixed(1)}, ${stats.latestFelt.bmkg_dirasakan})`
+    : 'tidak ada';
+  const userPrompt = [
+    `Total gempa 24 jam: ${stats.total}`,
+    `Dangkal (<=60 km): ${stats.shallow}, Menengah/dalam (>60 km): ${stats.deep}`,
+    `Dirasakan (BMKG): ${stats.feltCount}`,
+    stats.maxEvent
+      ? `Magnitudo terbesar: M${Number(stats.maxEvent.mag).toFixed(1)}, kedalaman ${Math.round(stats.maxEvent.depth_km)} km, lokasi ${maxPlace}`
+      : 'Magnitudo terbesar: -',
+    `Dirasakan terbaru: ${latestFeltPlace}`,
+    `Wilayah terbanyak: ${stats.topAreas.join(', ') || '-'}`
+  ].join('\n');
+
+  const ai = await runWorkersAi(env, BRIEF_SYSTEM_PROMPT, userPrompt, 220);
+  if (!ai) return budget;
+
+  const payload = {
+    text: ai.text,
+    model: ai.model,
+    engine: 'workers-ai',
+    generated_at: now,
+    window_hours: 24,
+    total: stats.total,
+    significant_id: significantId,
+    fingerprint
+  };
+  await upsertMeta(env.DB, 'ai_brief_24h', payload);
+  return addBudgetUsage(budget, 'brief', ai, now);
+}
+
+async function maybeRefreshAiDigest7d(env, now, budget) {
+  if (!env?.AI || typeof env.AI.run !== 'function' || budget.est_usd >= AI_MONTHLY_CAP_USD) return budget;
+  const since = now - 7 * 24 * 3600;
+  const [prev, detRes] = await Promise.all([
+    readMetaJson(env, 'ai_digest_7d'),
+    env.DB.prepare(
+      'SELECT id, origin_ts, lon, lat, depth_km, mag, place, bmkg_wilayah, bmkg_dirasakan FROM quakes WHERE origin_ts >= ? ORDER BY origin_ts DESC'
+    )
+      .bind(since)
+      .all()
+  ]);
+
+  if (prev?.generated_at && now - prev.generated_at < AI_DIGEST_MIN_INTERVAL_SEC) return budget;
+
+  const rows = detRes.results || [];
+  const stats = summarizeEventsForBrief(rows);
+  if (stats.total === 0) return budget;
+
+  const m5Count = rows.filter((r) => inBbox(r.lat, r.lon) && (r.mag || 0) >= 5.0).length;
+  const fingerprint = `${stats.total}:${stats.shallow}:${stats.deep}:${stats.feltCount}:${m5Count}:${stats.maxEvent?.id || ''}:${stats.latestFelt?.id || ''}`;
+  if (prev?.fingerprint === fingerprint) return budget;
+
+  const maxPlace = stats.maxEvent ? stats.maxEvent.bmkg_wilayah || stats.maxEvent.place || 'Indonesia' : '-';
+  const userPrompt = [
+    `Total gempa 7 hari (168 jam): ${stats.total}`,
+    `Dangkal (<=60 km): ${stats.shallow}, Menengah/dalam (>60 km): ${stats.deep}`,
+    `Magnitudo >= 5.0: ${m5Count}`,
+    `Dirasakan (BMKG): ${stats.feltCount}`,
+    stats.maxEvent
+      ? `Magnitudo terbesar: M${Number(stats.maxEvent.mag).toFixed(1)}, kedalaman ${Math.round(stats.maxEvent.depth_km)} km, lokasi ${maxPlace}`
+      : 'Magnitudo terbesar: -',
+    `Wilayah terbanyak: ${stats.topAreas.join(', ') || '-'}`
+  ].join('\n');
+
+  const ai = await runWorkersAi(env, DIGEST_7D_SYSTEM_PROMPT, userPrompt, 240);
+  if (!ai) return budget;
+
+  const payload = {
+    text: ai.text,
+    engine: 'workers-ai',
+    model: ai.model,
+    generated_at: now,
+    window_hours: 168,
+    total: stats.total,
+    fingerprint
+  };
+  await upsertMeta(env.DB, 'ai_digest_7d', payload);
+  return addBudgetUsage(budget, 'digest', ai, now);
+}
+
+async function maybePrecomputeExplains(env, now, budget, enrichMap) {
+  const raw = await readMetaJson(env, 'ai_explains_v1');
+  const map = raw && typeof raw === 'object' && !Array.isArray(raw) ? { ...raw } : {};
+  let dirty = false;
+
+  for (const [id, entry] of Object.entries(map)) {
+    const refTs = Number(entry?.ts || entry?.generated_at || 0);
+    if (!entry?.text || !refTs || now - refTs > AI_EXPLAINS_RETAIN_SEC) {
+      delete map[id];
+      dirty = true;
+    }
+  }
+
+  let nextBudget = budget;
+  if (env?.AI && typeof env.AI.run === 'function' && nextBudget.est_usd < AI_MONTHLY_CAP_USD) {
+    const res = await env.DB.prepare(
+      'SELECT id, origin_ts, lon, lat, depth_km, mag, mag_type, source, place, bmkg_wilayah, bmkg_dirasakan, max_mmi, potensi FROM quakes WHERE origin_ts >= ? AND (mag >= 4.8 OR bmkg_dirasakan IS NOT NULL) ORDER BY origin_ts DESC LIMIT 20'
+    )
+      .bind(now - LIVE_ENRICH_WINDOW_SEC)
+      .all();
+
+    const targets = (res.results || [])
+      .filter((r) => inBbox(r.lat, r.lon) && !map[r.id])
+      .slice(0, 2);
+
+    for (const row of targets) {
+      if (nextBudget.est_usd >= AI_MONTHLY_CAP_USD) break;
+      const userPrompt = buildExplainUserPrompt(row, enrichMap?.[row.id]?.mt || null);
+      const ai = await runWorkersAi(env, EXPLAIN_SYSTEM_PROMPT, userPrompt, 240);
+      if (!ai) continue;
+      map[row.id] = {
+        text: ai.text,
+        model: ai.model,
+        engine: 'workers-ai',
+        generated_at: now,
+        ts: row.origin_ts
+      };
+      nextBudget = addBudgetUsage(nextBudget, 'precompute', ai, now);
+      dirty = true;
+    }
+  }
+
+  const entries = Object.entries(map);
+  if (entries.length > AI_EXPLAINS_MAX_ENTRIES) {
+    entries.sort((a, b) => Number(b[1]?.ts || b[1]?.generated_at || 0) - Number(a[1]?.ts || a[1]?.generated_at || 0));
+    const pruned = Object.fromEntries(entries.slice(0, AI_EXPLAINS_MAX_ENTRIES));
+    await upsertMeta(env.DB, 'ai_explains_v1', pruned);
+  } else if (dirty) {
+    await upsertMeta(env.DB, 'ai_explains_v1', map);
+  }
+
+  return nextBudget;
 }
 
 function isMatch(a, b, maxSec = 120, maxKm = 95) {
@@ -601,7 +1214,19 @@ async function ingest(env) {
       await db.batch(stmts.slice(i, i + 40));
     }
 
-    if (okSources > 0) await purgeCache();
+    if (okSources > 0) {
+      const enrichMap = await enrichRecentEvents(env, attemptPayload.at).catch(() => ({}));
+      const rawBudget = await readMetaJson(env, 'ai_budget_v1');
+      let budget = normalizeBudget(rawBudget, attemptPayload.at);
+      const startCalls = budget.calls;
+      budget = await maybeRefreshAiBrief(env, attemptPayload.at, budget).catch(() => budget);
+      budget = await maybeRefreshAiDigest7d(env, attemptPayload.at, budget).catch(() => budget);
+      budget = await maybePrecomputeExplains(env, attemptPayload.at, budget, enrichMap).catch(() => budget);
+      if (budget.calls !== startCalls || (rawBudget && rawBudget.month !== budget.month)) {
+        await upsertMeta(env.DB, 'ai_budget_v1', budget).catch(() => {});
+      }
+      await purgeCache();
+    }
     return attemptPayload;
   } catch {
     await recordIngestFailure(db, 'ingest_error');
@@ -618,9 +1243,11 @@ async function quakes(url, env, ctx) {
 
   const now = Math.floor(Date.now() / 1000);
   const since = now - hours * 3600;
-  const [last, attempt, detRes] = await Promise.all([
+  const [last, attempt, aiBrief, enrichMap, detRes] = await Promise.all([
     readMetaJson(env, 'last_ingest'),
     readMetaJson(env, 'last_attempt'),
+    readMetaJson(env, 'ai_brief_24h'),
+    readMetaJson(env, 'live_enrich_v1'),
     env.DB.prepare(
       'SELECT id, origin_ts, lon, lat, depth_km, mag, mag_type, source, place, bmkg_wilayah, bmkg_dirasakan, max_mmi, potensi, shakemap, url FROM quakes WHERE origin_ts >= ? ORDER BY origin_ts DESC'
     ).bind(since).all()
@@ -628,25 +1255,40 @@ async function quakes(url, env, ctx) {
 
   const events = (detRes.results || [])
     .filter((r) => inBbox(r.lat, r.lon))
-    .map((r) => ({
-      id: r.id,
-      ts: r.origin_ts,
-      lon: r.lon,
-      lat: r.lat,
-      depth: r.depth_km,
-      mag: r.mag,
-      magType: r.mag_type === 'Mw/ML' ? null : r.mag_type,
-      src: r.source,
-      place: r.bmkg_wilayah || r.place || 'Perairan Indonesia',
-      usgsPlace: r.place,
-      felt: r.bmkg_dirasakan,
-      mmi: r.max_mmi,
-      potensi: r.potensi,
-      shakemap: r.shakemap,
-      url: r.url
-    }));
+    .map((r) => {
+      const enr = enrichMap && typeof enrichMap === 'object' ? enrichMap[r.id] : null;
+      return {
+        id: r.id,
+        ts: r.origin_ts,
+        lon: r.lon,
+        lat: r.lat,
+        depth: r.depth_km,
+        mag: r.mag,
+        magType: r.mag_type === 'Mw/ML' ? null : r.mag_type,
+        src: r.source,
+        place: r.bmkg_wilayah || r.place || 'Perairan Indonesia',
+        usgsPlace: r.place,
+        felt: r.bmkg_dirasakan,
+        mmi: r.max_mmi,
+        potensi: r.potensi,
+        shakemap: r.shakemap,
+        url: r.url,
+        mt: enr?.mt || null,
+        pager: enr?.pager || null,
+        emscFelt: enr?.emscFelt || null
+      };
+    });
 
   const health = describeIngest(last, attempt, SOURCES, STALE_SECONDS, now);
+  const brief =
+    aiBrief && aiBrief.text && now - (aiBrief.generated_at || 0) < AI_BRIEF_MAX_AGE_SEC
+      ? {
+          text: aiBrief.text,
+          generated_at: aiBrief.generated_at,
+          model: aiBrief.model || null,
+          engine: aiBrief.engine || 'workers-ai'
+        }
+      : null;
 
   const resp = json(
     {
@@ -655,6 +1297,7 @@ async function quakes(url, env, ctx) {
       last_attempt: publicRun(attempt, SOURCES),
       health,
       hours,
+      brief,
       events
     },
     200,
@@ -664,6 +1307,232 @@ async function quakes(url, env, ctx) {
   return resp;
 }
 
+async function briefHandler(env, ctx) {
+  const cache = caches.default;
+  const cacheKey = briefCacheRequest();
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+
+  const now = Math.floor(Date.now() / 1000);
+  const [stored, digestStored] = await Promise.all([
+    readMetaJson(env, 'ai_brief_24h'),
+    readMetaJson(env, 'ai_digest_7d')
+  ]);
+  const digest_7d = digestStored?.text
+    ? {
+        text: digestStored.text,
+        engine: digestStored.engine || 'workers-ai',
+        model: digestStored.model || null,
+        generated_at: digestStored.generated_at || null,
+        window_hours: 168
+      }
+    : null;
+
+  if (stored?.text && now - (stored.generated_at || 0) < AI_BRIEF_MAX_AGE_SEC) {
+    const resp = json(
+      {
+        engine: stored.engine || 'workers-ai',
+        model: stored.model || null,
+        generated_at: stored.generated_at,
+        window_hours: 24,
+        text: stored.text,
+        digest_7d
+      },
+      200,
+      300
+    );
+    ctx.waitUntil(cache.put(cacheKey, resp.clone()));
+    return resp;
+  }
+
+  const since = now - 24 * 3600;
+  const detRes = await env.DB.prepare(
+    'SELECT id, origin_ts, lon, lat, depth_km, mag, place, bmkg_wilayah, bmkg_dirasakan FROM quakes WHERE origin_ts >= ? ORDER BY origin_ts DESC'
+  )
+    .bind(since)
+    .all();
+  const stats = summarizeEventsForBrief(detRes.results || []);
+  return json(
+    {
+      engine: 'deterministic',
+      model: null,
+      generated_at: now,
+      window_hours: 24,
+      text: buildDeterministicBrief(stats),
+      digest_7d
+    },
+    200,
+    60
+  );
+}
+
+async function explainQuake(request, url, env, ctx) {
+  const id = (url.searchParams.get('id') || '').trim();
+  if (!EVENT_ID_RX.test(id)) return json({ error: 'invalid id' }, 400);
+
+  const cache = caches.default;
+  const cacheKey = explainCacheRequest(id);
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+
+  const [row, explainsMap, budgetRaw, enrichMap] = await Promise.all([
+    env.DB.prepare(
+      'SELECT id, origin_ts, lon, lat, depth_km, mag, mag_type, source, place, bmkg_wilayah, bmkg_dirasakan, max_mmi, potensi FROM quakes WHERE id = ?'
+    )
+      .bind(id)
+      .first(),
+    readMetaJson(env, 'ai_explains_v1'),
+    readMetaJson(env, 'ai_budget_v1'),
+    readMetaJson(env, 'live_enrich_v1')
+  ]);
+  if (!row) return json({ error: 'not found' }, 404);
+
+  const precomputed = explainsMap && typeof explainsMap === 'object' ? explainsMap[row.id] : null;
+  if (precomputed?.text) {
+    const resp = json(
+      {
+        id: row.id,
+        engine: precomputed.engine || 'workers-ai',
+        model: precomputed.model || null,
+        text: precomputed.text,
+        precomputed: true
+      },
+      200,
+      AI_EXPLAIN_TTL_SEC
+    );
+    ctx.waitUntil(cache.put(cacheKey, resp.clone()));
+    return resp;
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const mt = enrichMap && typeof enrichMap === 'object' ? enrichMap[row.id]?.mt || null : null;
+  const fallbackText = buildDeterministicExplain(row, mt);
+  const budget = normalizeBudget(budgetRaw, nowSec);
+  if (budget.est_usd >= AI_MONTHLY_CAP_USD) {
+    return json(
+      {
+        id: row.id,
+        engine: 'deterministic',
+        model: null,
+        text: fallbackText,
+        budget_guarded: true
+      },
+      200,
+      120
+    );
+  }
+
+  let ai = null;
+  if (env?.AI && typeof env.AI.run === 'function' && consumeExplainRateLimit(request, nowSec)) {
+    const userPrompt = buildExplainUserPrompt(row, mt);
+    ai = await runWorkersAi(env, EXPLAIN_SYSTEM_PROMPT, userPrompt, 240);
+  }
+
+  const resp = json(
+    {
+      id: row.id,
+      engine: ai ? 'workers-ai' : 'deterministic',
+      model: ai ? ai.model : null,
+      text: ai ? ai.text : fallbackText
+    },
+    200,
+    ai ? AI_EXPLAIN_TTL_SEC : 120
+  );
+  if (ai) ctx.waitUntil(cache.put(cacheKey, resp.clone()));
+  return resp;
+}
+
+const ESRI_TILE_SERVICES = {
+  dark: 'Canvas/World_Dark_Gray_Base',
+  dark_ref: 'Canvas/World_Dark_Gray_Reference',
+  light: 'Canvas/World_Light_Gray_Base',
+  light_ref: 'Canvas/World_Light_Gray_Reference',
+  esri: 'World_Imagery'
+};
+
+function tileUpstreamUrls(style, z, x, y) {
+  const service = ESRI_TILE_SERVICES[style];
+  return service ? [`https://server.arcgisonline.com/ArcGIS/rest/services/${service}/MapServer/tile/${z}/${y}/${x}`] : [];
+}
+
+async function proxyTile(request, url, match, ctx) {
+  const [, style, zRaw, xRaw, yRaw, ext] = match;
+  const z = Number(zRaw);
+  const x = Number(xRaw);
+  const y = Number(yRaw);
+  const limit = 2 ** z;
+  if (
+    !Number.isInteger(z) ||
+    z < 0 ||
+    z > 16 ||
+    !Number.isSafeInteger(x) ||
+    !Number.isSafeInteger(y) ||
+    x < 0 ||
+    x >= limit ||
+    y < 0 ||
+    y >= limit
+  ) {
+    return json({ error: 'not found' }, 404);
+  }
+
+  const cache = caches.default;
+  const cacheKey = new Request(`${url.origin}${url.pathname}?v=2`, { method: 'GET' });
+  const cached = await cache.match(cacheKey);
+  if (cached) {
+    if (request.method === 'HEAD') {
+      return new Response(null, { status: cached.status, headers: cached.headers });
+    }
+    return cached;
+  }
+
+  let upstreamRes = null;
+  let lastStatus = 502;
+  for (const target of tileUpstreamUrls(style, z, x, y)) {
+    try {
+      const res = await fetch(target, {
+        headers: TILE_HEADERS,
+        signal: AbortSignal.timeout(5000)
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (res.status === 200 && !ct.includes('text/html')) {
+        upstreamRes = res;
+        break;
+      }
+      lastStatus = res.status === 404 ? 404 : 502;
+      await res.body?.cancel();
+    } catch {
+      lastStatus = 502;
+    }
+  }
+
+  if (!upstreamRes) {
+    return new Response('Tile unavailable', {
+      status: lastStatus === 404 ? 404 : 502,
+      headers: {
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'Access-Control-Allow-Origin': '*'
+      }
+    });
+  }
+
+  const headers = new Headers({
+    'Content-Type': upstreamRes.headers.get('content-type') || (ext === 'jpg' ? 'image/jpeg' : 'image/png'),
+    'Cache-Control': 'public, max-age=86400',
+    'X-Content-Type-Options': 'nosniff',
+    'Access-Control-Allow-Origin': '*'
+  });
+
+  if (request.method === 'HEAD') {
+    await upstreamRes.body?.cancel();
+    return new Response(null, { status: 200, headers });
+  }
+
+  const out = new Response(upstreamRes.body, { status: 200, headers });
+  ctx.waitUntil(cache.put(cacheKey, out.clone()));
+  return out;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -671,24 +1540,52 @@ export default {
       url.protocol = 'https:';
       return Response.redirect(url.toString(), 308);
     }
+    if (isScannerProbePath(url.pathname)) {
+      return new Response('Not Found', {
+        status: 404,
+        headers: securityHeaders(new Headers({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }))
+      });
+    }
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
     }
     try {
       if (url.pathname === '/api/quakes') return await quakes(url, env, ctx);
+      if (url.pathname === '/api/brief') return await briefHandler(env, ctx);
+      if (url.pathname === '/api/explain') return await explainQuake(request, url, env, ctx);
       if (url.pathname === '/api/status') {
-        const [count, last, attempt] = await Promise.all([
+        const now = Math.floor(Date.now() / 1000);
+        const [count, last, attempt, budgetRaw, enrichMap] = await Promise.all([
           env.DB.prepare('SELECT COUNT(*) AS n FROM quakes').first(),
           readMetaJson(env, 'last_ingest'),
-          readMetaJson(env, 'last_attempt')
+          readMetaJson(env, 'last_attempt'),
+          readMetaJson(env, 'ai_budget_v1'),
+          readMetaJson(env, 'live_enrich_v1')
         ]);
+        const budget = normalizeBudget(budgetRaw, now);
+        const enriched_mt =
+          enrichMap && typeof enrichMap === 'object'
+            ? Object.values(enrichMap).filter((e) => e && e.mt).length
+            : 0;
         return json({
           last_ingest: publicRun(last, SOURCES),
           last_attempt: publicRun(attempt, SOURCES),
-          health: describeIngest(last, attempt, SOURCES, STALE_SECONDS, Math.floor(Date.now() / 1000)),
-          stored: count.n
+          health: describeIngest(last, attempt, SOURCES, STALE_SECONDS, now),
+          stored: count.n,
+          ai_budget: {
+            month: budget.month,
+            calls: budget.calls,
+            est_neurons: budget.est_neurons,
+            est_usd: budget.est_usd,
+            cap_usd: AI_MONTHLY_CAP_USD,
+            pct_of_5usd: Number(((budget.est_usd / 5) * 100).toFixed(2)),
+            guarded: budget.est_usd >= AI_MONTHLY_CAP_USD
+          },
+          enriched_mt
         }, 200, 30);
       }
+      const tileMatch = url.pathname.match(TILE_ROUTE_RX);
+      if (tileMatch) return await proxyTile(request, url, tileMatch, ctx);
       if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
     } catch (err) {
       console.error(err);
@@ -697,6 +1594,16 @@ export default {
     const res = await env.ASSETS.fetch(request);
     const out = new Response(res.body, res);
     securityHeaders(out.headers);
+    const ct = out.headers.get('content-type') || '';
+    if (res.status === 200 || res.status === 304) {
+      if (url.pathname.startsWith('/_astro/') || url.pathname.startsWith('/fonts/')) {
+        out.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+      } else if (url.pathname.startsWith('/data/penampang/') || url.pathname.endsWith('.geojson')) {
+        out.headers.set('Cache-Control', 'public, max-age=86400');
+      } else if (ct.includes('text/html')) {
+        out.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+      }
+    }
     return out;
   },
 

@@ -121,6 +121,25 @@ export function mekanisme(t) {
   const dev = e.map((x) => x.nilai - (e[0].nilai + e[1].nilai + e[2].nilai) / 3), besar = Math.max(Math.abs(dev[0]), Math.abs(dev[2]));
   return { np1, np2, n, d, T, P, nonDC: besar ? (200 * Math.abs(dev[1])) / besar : 0 };
 }
+/** Kopel ganda murni dari parameter bidang nodal (derajat, konvensi Aki & Richards). */
+export function mekDariNodal(strike, dip, rake) {
+  const s = strike * RAD, dp = dip * RAD, rk = rake * RAD;
+  const n = [-Math.sin(dp) * Math.sin(s), Math.sin(dp) * Math.cos(s), -Math.cos(dp)];
+  const d = [
+    Math.cos(rk) * Math.cos(s) + Math.cos(dp) * Math.sin(rk) * Math.sin(s),
+    Math.cos(rk) * Math.sin(s) - Math.cos(dp) * Math.sin(rk) * Math.cos(s),
+    -Math.sin(dp) * Math.sin(rk)
+  ];
+  const T = satuan(n.map((v, i) => v + d[i])), P = satuan(n.map((v, i) => v - d[i]));
+  const [np1, np2] = [bidang(n, d), bidang(d, n)].sort((a, b) => a.strike - b.strike);
+  return { np1, np2, n, d, T, P, nonDC: 0 };
+}
+/** Klasifikasi kinematika sesar berdasarkan sudut rake (derajat). */
+export function klasifikasiMekanisme(rake) {
+  if (rake >= 45 && rake <= 135) return 'Sesar Naik';
+  if (rake >= -135 && rake <= -45) return 'Sesar Turun';
+  return 'Sesar Geser';
+}
 /** Sumbu proyeksi bola fokal. azGaris = null: tampak peta (belahan bawah). Bila diisi azimut garis: tampak samping, belahan di belakang bidang penampang. */
 export function sumbuBola(azGaris = null) {
   if (azGaris === null) return { pusat: [0, 0, 1], kanan: [0, 1, 0], atas: [1, 0, 0] };

@@ -1,27 +1,32 @@
 cff-version: 1.2.0
-title: "Sentinel Seismik (quake-id): Real-Time Indonesia Earthquake Fusion & Tectonic Regime Classifier"
+title: "Sentinel Seismik (quake-id): Real-Time Indonesia Earthquake Observatory & Quantitative Seismology Suite"
 message: "If you use this software or methodology in your research, please cite it using the metadata below."
 type: software
 authors:
   - family-names: "Fajrianshah"
     given-names: "Evans Azka"
     affiliation: "National Research and Innovation Agency (BRIN); Graduate School, Universitas Gadjah Mada"
-version: 1.1.0
-date-released: "2026-11-24"
+version: 2.0.0
+date-released: "2027-01-01"
 license: MIT
 url: "https://quake.transbulent.id"
 repository-code: "https://github.com/gisrad/quake-id"
 abstract: >-
-  Real-time 3D WebGIS platform and Cloudflare edge ingestion pipeline fusing BMKG InaTEWS SeisComP and MMI felt-intensity bulletins with the USGS ComCat earthquake catalog across Indonesia. Classifies hypocenters into shallow crustal fault, subduction megathrust, and deep Wadati-Benioff intraslab regimes across 16 mapped Indonesian tectonic structures, with an interactive longitude-depth cross-section and offline historical replays for the 2018 Palu and Lombok sequences.
+  Real-time Web-GIS Indonesian earthquake observatory and Cloudflare edge ingestion pipeline fusing BMKG InaTEWS SeisComP and MMI felt-intensity bulletins with USGS ComCat and optional client-side EMSC WebSocket push. Includes clipped GEM Global Active Faults and PB2002 plate boundaries, RFC 4180 CSV and 3D RFC 7946 GeoJSON export, live focal-mechanism beachballs, Gutenberg-Richter (Aki-Utsu MLE) and Omori-Utsu (Poisson MLE) analysis, an educational P/S-wave propagation simulator, regime-aware GMICE local shake estimates, a Slab2.0 hypocenter cross-section with opt-in live 30-day overlay, and budget-guarded Cloudflare Workers AI summaries.
 keywords:
   - earthquake
   - indonesia
   - bmkg
   - usgs
+  - emsc
   - seismology
   - megathrust
   - active-faults
+  - gem-gaf
   - wadati-benioff
+  - gutenberg-richter
+  - omori-utsu
+  - gmice
   - cloudflare-workers
   - maplibre-gl
 references:
@@ -39,3 +44,39 @@ references:
     start: 1
     end: 15
     doi: "10.4401/ag-5590"
+  - type: article
+    title: "Slab2, a comprehensive subduction zone geometry model"
+    authors:
+      - family-names: "Hayes"
+        given-names: "Gavin P."
+    journal: "Science"
+    year: 2018
+    volume: 362
+    issue: 6410
+    start: 58
+    end: 61
+    doi: "10.1126/science.aat4723"
+  - type: article
+    title: "Probabilistic relationships between ground-motion parameters and Modified Mercalli Intensity in California"
+    authors:
+      - family-names: "Worden"
+        given-names: "C. Bruce"
+    journal: "Bulletin of the Seismological Society of America"
+    year: 2012
+    volume: 102
+    issue: 1
+    start: 204
+    end: 221
+    doi: "10.1785/0120110156"
+  - type: article
+    title: "The centenary of the Omori formula for a decay law of aftershock activity"
+    authors:
+      - family-names: "Utsu"
+        given-names: "Tokuji"
+    journal: "Journal of Physics of the Earth"
+    year: 1995
+    volume: 43
+    issue: 1
+    start: 1
+    end: 33
+    doi: "10.4294/jpe1952.43.1"

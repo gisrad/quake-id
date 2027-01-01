@@ -1,8 +1,8 @@
 // Menggambar penampang dan bola fokal ke canvas. Menerima data jadi, tidak membaca DOM.
 import { warna, sumbuBola, kompresi, titikSumbu, sampel } from './inti.js';
 
-export const GELAP = { latar: '#0b111b', bidang: '#0f1724', tinta: '#e8edf5', redup: '#9fb0c6', garis: '#24324a', kisi: '#1a2537', slab: '#f4f7fb', pita: 'rgba(148,176,214,.17)', laut: '#17456b', darat: '#6b7a55', bintang: '#ffe14a', silang: '#5cc8ff', tepi: 'rgba(5,9,15,.75)', bolaTerang: '#f6f8fb', bolaTepi: '#05090f' };
-export const TERANG = { latar: '#ffffff', bidang: '#ffffff', tinta: '#11151c', redup: '#4b5666', garis: '#11151c', kisi: '#e3e7ed', slab: '#000000', pita: 'rgba(60,80,110,.14)', laut: '#bcd9ee', darat: '#c9c19a', bintang: '#ffe14a', silang: '#0b6fb8', tepi: 'rgba(0,0,0,.55)', bolaTerang: '#ffffff', bolaTepi: '#000000' };
+export const GELAP = { latar: '#141413', bidang: '#1e1e1c', tinta: '#f3eee6', redup: '#b5afa5', garis: '#383632', kisi: '#2a2926', slab: '#f3eee6', pita: 'rgba(181,175,165,.18)', laut: '#1a3a52', darat: '#5a6349', bintang: '#f4d06f', silang: '#5adbb5', tepi: 'rgba(10,10,9,.78)', bolaTerang: '#f3eee6', bolaTepi: '#141413' };
+export const TERANG = { latar: '#fff8f4', bidang: '#ffffff', tinta: '#121212', redup: '#55524e', garis: '#121212', kisi: '#e5ddd5', slab: '#121212', pita: 'rgba(18,18,18,.12)', laut: '#cfe0eb', darat: '#d6ccb4', bintang: '#f4d06f', silang: '#0b4a3e', tepi: 'rgba(18,18,18,.55)', bolaTerang: '#ffffff', bolaTepi: '#121212' };
 
 const cacheBola = new Map();
 /** Bola fokal sebagai canvas kecil (kopel ganda terbaik, proyeksi sama luas). */
@@ -38,6 +38,30 @@ const langkahBagus = (rentang, n) => { const k = rentang / n, p = 10 ** Math.flo
 function bintang(g, x, y, r, isi, tepi) {
   g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.42 : r; g.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)); }
   g.closePath(); g.fillStyle = isi; g.fill(); g.lineWidth = 1.6; g.strokeStyle = tepi; g.stroke();
+}
+function berlianLive(g, x, y, r, isi, tema) {
+  g.save();
+  g.beginPath();
+  g.moveTo(x, y - r - 1.4);
+  g.lineTo(x + r + 1.4, y);
+  g.lineTo(x, y + r + 1.4);
+  g.lineTo(x - r - 1.4, y);
+  g.closePath();
+  g.fillStyle = tema.bidang;
+  g.fill();
+  g.lineWidth = 1.8;
+  g.strokeStyle = tema.silang;
+  g.stroke();
+
+  g.beginPath();
+  g.moveTo(x, y - r + 0.8);
+  g.lineTo(x + r - 0.8, y);
+  g.lineTo(x, y + r - 0.8);
+  g.lineTo(x - r + 0.8, y);
+  g.closePath();
+  g.fillStyle = isi;
+  g.fill();
+  g.restore();
 }
 export const angka = (v, d = 1) => v.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -87,6 +111,14 @@ export function gambarPenampang(g, lebar, t, d, tema = GELAP) {
   for (const e of urut) { const x = X(e.x), y = Y(k.z[e.i]), r = jari(k.m[e.i]); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = warna(k.z[e.i]); g.fill(); g.stroke(); letak.push([x, y, r, e]); }
   g.lineWidth = 2.2; g.strokeStyle = tema.slab; g.lineJoin = 'round';
   for (const c of d.kurva) { g.beginPath(); c.titik.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](X(p.x), Y(p.z))); g.stroke(); }
+  if (d.liveGempa?.length) {
+    const urutLive = [...d.liveGempa].sort((a, b) => b.ev.mag - a.ev.mag);
+    for (const e of urutLive) {
+      const x = X(e.x), y = Y(e.ev.depth), r = Math.max(3.6, jari(e.ev.mag) + 0.8);
+      berlianLive(g, x, y, r, warna(e.ev.depth), tema);
+      letak.push([x, y, r + 2, { live: e.ev, x: e.x, s: e.s }]);
+    }
+  }
   g.restore();
 
   // Nama lempeng di ujung kurva yang terlihat
@@ -136,8 +168,8 @@ export function gambarPenampang(g, lebar, t, d, tema = GELAP) {
   if (d.bintang && d.bintang.z <= zmaks) {
     const x = X(d.bintang.x), y = Y(d.bintang.z);
     g.strokeStyle = tema.silang; g.lineWidth = 1.8; g.setLineDash([7, 5]); g.beginPath(); g.moveTo(t.kiri, y); g.lineTo(t.kiri + t.w, y); g.moveTo(x, t.atas); g.lineTo(x, t.y0 + t.h); g.stroke(); g.setLineDash([]);
-    bintang(g, x, y, kecil ? 11 : 13, tema.bintang, tema === GELAP ? '#c11717' : '#c11717');
-    g.font = huruf(700, 14); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = tema.bidang; g.globalAlpha = 0.86; g.fillRect(lb.x - 5, lb.y - 10, lb.l + 10, 20); g.globalAlpha = 1; g.fillStyle = tema.silang; g.fillText(lb.s, lb.x, lb.y);
+    bintang(g, x, y, kecil ? 11 : 13, tema.bintang, tema === GELAP ? '#c11717' : '#991b1b');
+    g.font = huruf(700, 14); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = tema.bidang; g.globalAlpha = 0.88; g.fillRect(lb.x - 5, lb.y - 10, lb.l + 10, 20); g.globalAlpha = 1; g.fillStyle = tema.silang; g.fillText(lb.s, lb.x, lb.y);
   }
   g.strokeStyle = tema.garis; g.lineWidth = 1; g.strokeRect(t.kiri + 0.5, t.atas + 0.5, t.w, t.topo + t.h); g.beginPath(); g.moveTo(t.kiri, t.y0 + 0.5); g.lineTo(t.kiri + t.w, t.y0 + 0.5); g.stroke();
   return { X, Y, letak };

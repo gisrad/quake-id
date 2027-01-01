@@ -1,0 +1,854 @@
+/* Muara Riset Editorial Broadsheet Design System
+ * Warm Newsprint (light) & Obsidian Gallery (dark)
+ * Shared tokens, typography, Top Exhibition Bar, and base primitives for apps/quake.
+ */
+
+@font-face {
+  font-family: 'Newsreader';
+  font-weight: 300 600;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/Newsreader-wght.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Schibsted Grotesk';
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/SchibstedGrotesk-wght.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/IBMPlexMono-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/IBMPlexMono-500.woff2') format('woff2');
+}
+
+:root {
+  /* Warm Newsprint (light) */
+  --bg: #fff8f4;
+  --bg-band: #fff0ea;
+  --surface: #ffffff;
+  --surface-subtle: #faf3ee;
+  --ink: #121212;
+  --ink-muted: #55524e;
+  --rule: #d6cdc5;
+  --rule-strong: #121212;
+  --accent: #0b4a3e;
+  --accent-soft: #e6f0ed;
+  --accent-ink: #fff8f4;
+  --ochre: #f4d06f;
+  --ochre-ink: #121212;
+  --indigo: #363b8f;
+  --crimson: #b81d33;
+  --sage: #cee0dc;
+
+  /* Seismic semantic colors (WCAG AA on light surfaces) */
+  --crustal: #c81e32;
+  --mega: #b45309;
+  --felt: #c2410c;
+  --slab: #0369a1;
+  --slab-deep: #4338ca;
+  --user: #047857;
+  --warn: #7d4a00;
+  --ok: #0b5d3f;
+  --gem-fault: #8f3d47;
+  --plate-bound: #5f6368;
+  --pager-green: #0b6e4f;
+  --pager-yellow: #a16207;
+  --pager-orange: #c2410c;
+  --pager-red: #b91c1c;
+
+  /* Legacy compatibility aliases */
+  --panel: var(--surface);
+  --line: var(--rule);
+  --line-soft: var(--rule);
+  --fg: var(--ink);
+  --ash: var(--ink-muted);
+
+  /* Typography & motion tokens */
+  --serif: 'Newsreader', 'Noto Serif', Georgia, serif;
+  --sans: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  /* Obsidian Gallery (dark) */
+  --bg: #141413;
+  --bg-band: #1c1c1a;
+  --surface: #1e1e1c;
+  --surface-subtle: #252522;
+  --ink: #f3eee6;
+  --ink-muted: #b5afa5;
+  --rule: #383632;
+  --rule-strong: #e8e1d6;
+  --accent: #5adbb5;
+  --accent-soft: #1a2d28;
+  --accent-ink: #071d18;
+  --ochre: #2e2611;
+  --ochre-ink: #f4d06f;
+  --indigo: #9ea4f7;
+  --crimson: #ff7f8f;
+  --sage: #243834;
+
+  /* Seismic semantic colors (WCAG AA on dark surfaces) */
+  --crustal: #ff5c6c;
+  --mega: #ffb020;
+  --felt: #fb923c;
+  --slab: #5cc8ff;
+  --slab-deep: #9ea4f7;
+  --user: #34d399;
+  --warn: #f4d06f;
+  --ok: #5adbb5;
+  --gem-fault: #c97b84;
+  --plate-bound: #8f8a82;
+  --pager-green: #34d399;
+  --pager-yellow: #facc15;
+  --pager-orange: #fb923c;
+  --pager-red: #f87171;
+
+  color-scheme: dark;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Top Exhibition Bar */
+.top-index-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 48px;
+  padding: 0 20px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  font: 400 12px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+.top-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font: 400 12px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.top-crumb-host {
+  color: var(--ink-muted);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.top-crumb-host:hover {
+  color: var(--ink);
+}
+
+.top-crumb-sep {
+  color: var(--rule);
+  flex-shrink: 0;
+}
+
+.top-index-num {
+  color: var(--accent);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.top-crumb-label {
+  color: var(--ink);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.top-nav a {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  color: var(--ink-muted);
+  font: 400 12px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 160ms var(--ease), border-color 160ms var(--ease), background-color 160ms var(--ease);
+}
+
+.top-nav a:hover {
+  color: var(--ink);
+  background: var(--surface-subtle);
+}
+
+.top-nav a[aria-current='page'] {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--rule-strong);
+  font-weight: 500;
+}
+
+.top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.top-btn,
+.top-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 12px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease), background-color 160ms var(--ease), color 160ms var(--ease);
+}
+
+.top-btn:hover:not(:disabled),
+.top-theme-toggle:hover:not(:disabled) {
+  border-color: var(--rule-strong);
+  background: var(--surface-subtle);
+}
+
+.top-btn:disabled,
+.top-theme-toggle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.top-icon {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+}
+
+@media (max-width: 640px) {
+  .top-index-bar {
+    height: 44px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .top-breadcrumb {
+    display: none;
+  }
+
+  .top-nav a {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  .top-btn,
+  .top-theme-toggle {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+}
+
+/* Shared editorial button primitives */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 8px 14px;
+  font: 500 13px/1.2 var(--sans);
+  cursor: pointer;
+  text-decoration: none;
+  transition: border-color 160ms var(--ease), background-color 160ms var(--ease), color 160ms var(--ease), filter 160ms var(--ease);
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--rule-strong);
+  background: var(--surface-subtle);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  filter: brightness(1.08);
+}
+
+/* Keycap hints */
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5em;
+  padding: 1px 5px;
+  border: 1px solid var(--rule);
+  border-bottom-width: 2px;
+  border-radius: 0;
+  background: var(--surface-subtle);
+  color: var(--ink-muted);
+  font: 500 11px/1.3 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Directional arrow nudge */
+.arrow-nudge {
+  display: inline-block;
+  transition: transform 180ms var(--ease);
+}
+
+a:hover .arrow-nudge,
+button:hover .arrow-nudge,
+.arrow-nudge:hover {
+  transform: translateX(4px);
+}
+
+/* No-JS fallback notice */
+.no-js-fallback {
+  margin: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--warn);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 13px/1.5 var(--sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  a:hover .arrow-nudge,
+  button:hover .arrow-nudge,
+  .arrow-nudge:hover {
+    transform: none;
+  }
+}
+
+/* v2.0 AI Brief Tabs */
+.ai-brief-head {
+  gap: 8px;
+}
+.ai-brief-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.ai-brief-tabs {
+  display: inline-flex;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+}
+.ai-brief-tabs button {
+  min-height: 22px;
+  padding: 2px 7px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font: 500 9.5px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.ai-brief-tabs button + button {
+  border-left: 1px solid var(--rule);
+}
+.ai-brief-tabs button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.ai-brief-tabs button:hover:not([aria-pressed='true']) {
+  color: var(--ink);
+  background: var(--surface-subtle);
+}
+
+/* v2.0 Research Filters & Export Row */
+.research-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 6px 0 6px;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.research-filters label {
+  display: grid;
+  gap: 3px;
+  font: 500 9.5px/1.1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+.research-filters select {
+  width: 100%;
+  min-height: 28px;
+  padding: 3px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 11.5px/1.2 var(--mono);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.research-filters select:hover {
+  border-color: var(--rule-strong);
+}
+
+.export-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 8px;
+}
+.export-btn {
+  flex: 1 1 0;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 10.5px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
+}
+.export-btn:hover:not(:disabled) {
+  border-color: var(--rule-strong);
+  background: var(--surface-subtle);
+}
+.export-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.export-status {
+  flex: 1 0 100%;
+  margin: 0;
+  font: 400 10.5px/1.3 var(--mono);
+  color: var(--accent);
+}
+
+/* v2.0 Quantitative Seismology Lab */
+.seismo-lab {
+  margin: 8px 0 6px;
+  padding: 6px 10px 8px;
+  border: 1px solid var(--rule);
+  border-top: 2px solid var(--rule-strong);
+  background: var(--surface-subtle);
+}
+.seismo-lab summary {
+  cursor: pointer;
+  font: 500 10.5px/1.2 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+  list-style-position: inside;
+}
+.seismo-lab summary:hover {
+  color: var(--accent);
+}
+.seismo-lab-body {
+  display: grid;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+  margin-top: 4px;
+}
+.seismo-card {
+  display: grid;
+  gap: 4px;
+}
+.seismo-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font: 500 9.5px/1.2 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+.seismo-card-head strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+.seismo-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--rule);
+  background: var(--surface);
+}
+.seismo-metrics.omori {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.seismo-metrics div {
+  padding: 4px 5px;
+  min-width: 0;
+}
+.seismo-metrics div:not(:last-child) {
+  border-right: 1px solid var(--rule);
+}
+.seismo-metrics dt {
+  font: 500 8.5px/1.1 var(--mono);
+  color: var(--ink-muted);
+  letter-spacing: 0.02em;
+}
+.seismo-metrics dd {
+  margin: 2px 0 0;
+  font: 500 10.5px/1.15 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.seismo-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 340 / 196;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+}
+.seismo-note {
+  margin: 0;
+  font: 400 10.5px/1.38 var(--sans);
+  color: var(--ink-muted);
+}
+
+/* v2.0 Focal Mechanism Beachball & PAGER Pill inside Popup */
+.pop-mt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border: 1px solid var(--rule);
+  background: var(--surface-subtle);
+}
+.pop-mt canvas {
+  width: 76px;
+  height: 76px;
+  flex: 0 0 76px;
+  display: block;
+}
+.pop-mt-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font: 400 10.5px/1.3 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+.pop-mt-type {
+  font: 600 11.5px/1.2 var(--sans);
+  color: var(--ink);
+}
+.pop-mt-src {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+.pager-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 3px 7px;
+  border: 1px solid var(--rule-strong);
+  font: 500 10px/1.15 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--surface-subtle);
+  color: var(--ink);
+}
+.pager-pill[data-pager='green'] {
+  border-color: var(--pager-green);
+  color: var(--pager-green);
+}
+.pager-pill[data-pager='yellow'] {
+  border-color: var(--pager-yellow);
+  color: var(--pager-yellow);
+}
+.pager-pill[data-pager='orange'] {
+  border-color: var(--pager-orange);
+  color: var(--pager-orange);
+}
+.pager-pill[data-pager='red'] {
+  border-color: var(--pager-red);
+  color: var(--pager-red);
+}
+.pager-note {
+  margin: 0;
+  font: 400 10px/1.3 var(--sans);
+  color: var(--ink-muted);
+}
+
+.pop-actions {
+  display: grid;
+  gap: 6px;
+}
+.pop-wave-btn {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font: 500 11px/1.2 var(--mono);
+  cursor: pointer;
+  text-align: center;
+}
+.pop-wave-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.pop-wave-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.pop-shake-note {
+  margin: 0;
+  font: 400 10px/1.32 var(--sans);
+  color: var(--ink-muted);
+  border-left: 2px solid var(--warn);
+  padding-left: 6px;
+}
+
+/* v2.0 Wave Simulator HUD */
+.wave-hud {
+  position: fixed;
+  bottom: 84px;
+  left: 388px;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  max-width: min(640px, calc(100vw - 500px));
+  padding: 9px 12px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-top: 2px solid var(--accent);
+  font: 400 11px/1.3 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+#panel[data-open='false'] ~ .wave-hud {
+  left: 14px;
+  max-width: min(640px, calc(100vw - 140px));
+}
+.wave-hud-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.wave-hud-title {
+  font-weight: 500;
+  color: var(--ink);
+}
+.wave-hud-p {
+  color: var(--slab);
+}
+.wave-hud-s {
+  color: var(--crustal);
+}
+.wave-hud-user {
+  color: var(--user);
+}
+.wave-hud-disclaimer {
+  flex: 1 0 100%;
+  font: 400 10px/1.25 var(--sans);
+  color: var(--ink-muted);
+}
+.wave-hud-stop {
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font: 500 10.5px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.wave-hud-stop:hover {
+  border-color: var(--crimson);
+  color: var(--crimson);
+}
+
+/* v2.0 EMSC Real-Time Editorial Toast */
+.emsc-toast {
+  position: fixed;
+  top: 102px;
+  right: 14px;
+  z-index: 4;
+  display: flex;
+  align-items: stretch;
+  max-width: 318px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--accent);
+}
+.emsc-toast-btn {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.emsc-toast-btn:hover {
+  background: var(--surface-subtle);
+}
+.emsc-toast-kicker {
+  font: 500 9.5px/1.1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+.emsc-toast-title {
+  font: 600 12px/1.25 var(--sans);
+  color: var(--ink);
+}
+.emsc-toast-sub {
+  font: 400 10.5px/1.25 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+.emsc-toast-close {
+  min-width: 28px;
+  border: 0;
+  border-left: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink-muted);
+  font: 500 15px/1 var(--mono);
+  cursor: pointer;
+}
+.emsc-toast-close:hover {
+  color: var(--ink);
+  background: var(--surface-subtle);
+}
+
+@media (max-width: 640px) {
+  .wave-hud {
+    top: 98px;
+    left: 8px;
+    right: 8px;
+    bottom: auto;
+    max-width: none;
+    padding: 8px 10px;
+    gap: 5px 10px;
+  }
+  .emsc-toast {
+    top: 98px;
+    left: 8px;
+    right: 8px;
+    max-width: none;
+  }
+  .seismo-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .seismo-metrics div:nth-child(2) {
+    border-right: 0;
+  }
+  .seismo-metrics div:nth-child(1),
+  .seismo-metrics div:nth-child(2) {
+    border-bottom: 1px solid var(--rule);
+  }
+}
