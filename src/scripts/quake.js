@@ -635,6 +635,20 @@ async function selectBriefTab(tab) {
   renderAiBrief();
 }
 
+// Peluruhan susulan butuh gempa utamanya, sedangkan jendela replay (72-96 jam) membuangnya setelah
+// beberapa hari. Jadi dalam replay dipakai seluruh arsip sampai saat ini, dengan saringan yang sama.
+function omoriInput() {
+  const sc = state.mode === 'replay' ? activeScenario() : null;
+  if (!sc) return { events: getExportableEvents(), until: Number(state.live?.health?.last_good_at) || Date.now() / 1000 };
+  const until = sc.t0 + state.t * 60;
+  const mapBounds = state.filterBbox && map ? map.getBounds() : null;
+  const events = sc.events
+    .filter((raw) => raw.ts <= until && raw.mag >= state.minMag)
+    .map(enrichEvent)
+    .filter((ev) => state.showRegimes[ev.regime] && passesAreaFilters(ev, mapBounds));
+  return { events, until };
+}
+
 function renderSeismoLab() {
   const grSvg = $('gr-svg');
   const omoriSvg = $('omori-svg');
@@ -652,7 +666,8 @@ function renderSeismoLab() {
   $('gr-a').textContent = gr.valid && Number.isFinite(gr.a) ? gr.a.toFixed(2) : '–';
   renderGrSvg(grSvg, gr, p);
 
-  const omori = computeOmoriUtsu(events);
+  const decay = omoriInput();
+  const omori = computeOmoriUtsu(decay.events, { until: decay.until });
   $('omori-n').textContent = fmtNum.format(omori.nAftershocks || 0);
   $('omori-k').textContent = omori.valid && Number.isFinite(omori.K) ? omori.K.toFixed(1) : '–';
   $('omori-cp').textContent = omori.valid && Number.isFinite(omori.c) && Number.isFinite(omori.p)
@@ -1288,6 +1303,12 @@ function syncHeadlineAndPulses() {
   syncMapPulses();
 }
 
+function passesAreaFilters(ev, mapBounds) {
+  if (state.depthBand === 'shallow' && ev.depth > 60) return false;
+  if (state.depthBand === 'deep' && ev.depth <= 60) return false;
+  return !mapBounds || mapBounds.contains([ev.lon, ev.lat]);
+}
+
 function render(forceList = true) {
   const available = state.mode === 'live' ? state.live : activeScenario();
   const src = map?.getSource('quakes');
@@ -1302,10 +1323,7 @@ function render(forceList = true) {
       hiddenLowMag += 1;
       continue;
     }
-    if (state.depthBand === 'shallow' && ev.depth > 60) continue;
-    if (state.depthBand === 'deep' && ev.depth <= 60) continue;
-    if (mapBounds && !mapBounds.contains([ev.lon, ev.lat])) continue;
-    visible.push(ev);
+    if (passesAreaFilters(ev, mapBounds)) visible.push(ev);
   }
   state.renderedEvents = visible;
 

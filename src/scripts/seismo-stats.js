@@ -5,6 +5,8 @@
  * - Theme-aware pure SVG DOM renderers for Obsidian Gallery & Warm Newsprint
  */
 
+import { selectAftershocks } from './aftershocks.js';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const LN10 = 2.302585092994046;
 
@@ -186,13 +188,18 @@ function omoriLogLik(c, p, tDays, t1, t2) {
 /**
  * Compute Omori-Utsu modified decay parameters (K, c, p) via continuous-time Poisson MLE.
  *
- * @param {Array<{ ts: number, mag: number }>} events
- * @param {{ minAftershocks?: number }} [opts]
+ * When every event has coordinates, aftershocks are limited by distance from the mainshock,
+ * completeness and the observation window (see aftershocks.js). Without coordinates all later
+ * events count.
+ *
+ * @param {Array<{ ts: number, mag: number, lat?: number, lon?: number }>} events
+ * @param {{ minAftershocks?: number, until?: number }} [opts] until: end of observation in Unix
+ *   seconds; defaults to the last event
  */
 export function computeOmoriUtsu(events, opts = {}) {
   const minAftershocks =
     Number.isFinite(opts.minAftershocks) && opts.minAftershocks > 0 ? Math.floor(opts.minAftershocks) : 25;
-  const insufficientReason = `Gempa susulan belum cukup (perlu ≥ ${minAftershocks} kejadian pascagempa utama)`;
+  let insufficientReason = `Gempa susulan belum cukup (perlu ≥ ${minAftershocks} kejadian pascagempa utama)`;
 
   const norm = [];
   if (Array.isArray(events)) {
@@ -203,7 +210,7 @@ export function computeOmoriUtsu(events, opts = {}) {
       const mag = Number(ev.mag);
       if (!Number.isFinite(ts) || !Number.isFinite(mag)) continue;
       if (ts > 1e11) ts /= 1000;
-      norm.push({ ts, mag });
+      norm.push({ ts, mag, lat: Number(ev.lat ?? NaN), lon: Number(ev.lon ?? NaN) });
     }
   }
 
@@ -231,21 +238,23 @@ export function computeOmoriUtsu(events, opts = {}) {
     }
   }
 
-  const tDays = [];
-  let minT = Infinity;
-  let maxT = -Infinity;
-  for (let i = 0; i < norm.length; i += 1) {
-    const ev = norm[i];
-    if (ev.ts > mainshock.ts) {
-      const dt = (ev.ts - mainshock.ts) / 86400;
-      if (dt > 0 && Number.isFinite(dt)) {
-        tDays.push(dt);
-        if (dt < minT) minT = dt;
-        if (dt > maxT) maxT = dt;
-      }
-    }
+  const located = norm.every((e) => Number.isFinite(e.lat) && Number.isFinite(e.lon));
+  const lastTs = norm.reduce((max, e) => Math.max(max, e.ts), -Infinity);
+  const until = Number.isFinite(opts.until) ? opts.until : lastTs;
+  const selection = located ? selectAftershocks(norm, { until }) : null;
+  if (selection) {
+    const km = Math.round(selection.radiusKm);
+    insufficientReason = `Gempa susulan belum cukup: ${selection.tDays.length} dari ≥ ${minAftershocks} kejadian M ≥ ${selection.mc.toFixed(1).replace('.', ',')} dalam radius ${km} km dari gempa utama`;
   }
-  tDays.sort((a, b) => a - b);
+
+  const tDays = selection
+    ? selection.tDays
+    : norm
+        .filter((e) => e.ts > mainshock.ts)
+        .map((e) => (e.ts - mainshock.ts) / 86400)
+        .sort((x, y) => x - y);
+  const minT = tDays[0];
+  const maxT = tDays[tDays.length - 1];
 
   const nAftershocks = tDays.length;
   const spanDays = nAftershocks > 0 ? maxT : 0;
@@ -265,8 +274,8 @@ export function computeOmoriUtsu(events, opts = {}) {
     };
   }
 
-  const t1 = Math.max(1e-4, minT * 0.5);
-  const t2 = maxT;
+  const t1 = selection ? selection.startDays : Math.max(1e-4, minT * 0.5);
+  const t2 = selection ? selection.endDays : maxT;
   if (!(t2 > t1)) {
     return {
       valid: false,

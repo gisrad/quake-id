@@ -134,6 +134,7 @@ quake-id/
 │       ├── indonesia.js             # Regional bounds, provinces, WIB/WITA/WIT formatting
 │       ├── theme.js                 # Dual-theme persistence
 │       ├── export-catalog.js        # Pure ESM RFC 4180 CSV & 3D GeoJSON exporter
+│       ├── aftershocks.js           # Aftershock selection: rupture-scaled radius, Mc, time window
 │       ├── seismo-stats.js          # Gutenberg-Richter (Aki-Utsu) & Omori-Utsu (Poisson MLE) + SVG
 │       ├── gmice.js                 # Regime-aware GMPE + Worden (2012) GMICE estimator
 │       ├── wave-sim.js              # Educational P/S-wave geodesic ring simulator

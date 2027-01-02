@@ -86,8 +86,8 @@ for (const id of ['palu-2018', 'lombok-2018']) {
     assert.ok(Number.isFinite(gr.b) && gr.b > 0.3 && gr.b < 2.5, `Unexpected b=${gr.b}`);
 
     assert.equal(om.valid, true, `Omori invalid for ${id}: ${om.reason}`);
-    // Lombok 2018 is a real M6.9-M6.9 doublet (Aug 5 & Aug 19), flattening single-Omori p to ~0.587
-    const pMin = id === 'lombok-2018' ? 0.5 : 0.6;
+    // Lombok 2018 is an M6.9-M6.9 doublet (Aug 5 & Aug 19); the fit stops at the second one
+    const pMin = 0.6;
     assert.ok(om.p >= pMin && om.p <= 1.6, `Expected p in [${pMin}, 1.6] for ${id}, got ${om.p}`);
     assert.ok(om.c > 0, `Expected c > 0, got ${om.c}`);
     assert.ok(om.K > 0, `Expected K > 0, got ${om.K}`);
@@ -96,6 +96,32 @@ for (const id of ['palu-2018', 'lombok-2018']) {
     return `N=${events.length} | GR: Mc=${gr.mc.toFixed(1)}, b=${gr.b.toFixed(3)}±${gr.sigmaB.toFixed(3)}, a=${gr.a.toFixed(2)} | Omori: nAfter=${om.nAftershocks}, K=${om.K.toFixed(2)}, c=${om.c.toFixed(4)}, p=${om.p.toFixed(3)}, R2=${om.r2 !== null ? om.r2.toFixed(3) : 'n/a'}`;
   });
 }
+
+// 3b. Aftershock selection
+runTest('Omori aftershock selection', () => {
+  const t0 = 1700000000;
+  const main = { ts: t0, mag: 7.0, lat: 0, lon: 120 };
+  const near = Array.from({ length: 40 }, (_, i) => ({ ts: t0 + 3600 * 1.15 ** i, mag: 4.5, lat: 0.1, lon: 120 }));
+  const far = Array.from({ length: 200 }, (_, i) => ({ ts: t0 + 3600 * (i + 1), mag: 4.5, lat: -8, lon: 107 }));
+  const until = t0 + 30 * 86400;
+
+  const base = computeOmoriUtsu([main, ...near], { until });
+  const mixed = computeOmoriUtsu([main, ...near, ...far], { until });
+  assert.equal(base.valid, true, base.reason);
+  assert.equal(mixed.nAftershocks, base.nAftershocks, 'Distant events must not count as aftershocks');
+  assert.equal(mixed.p, base.p);
+
+  const onlyFar = computeOmoriUtsu([main, ...far], { until });
+  assert.equal(onlyFar.valid, false, 'A catalog of distant events must not produce a fit');
+
+  const doublet = { ts: t0 + 2 * 86400, mag: 7.0, lat: 0.1, lon: 120 };
+  const cut = computeOmoriUtsu([main, ...near, doublet], { until });
+  assert.ok(cut.nAftershocks < base.nAftershocks, 'An equally large event must end the sequence');
+
+  const noCoords = computeOmoriUtsu([main, ...near].map(({ ts, mag }) => ({ ts, mag })));
+  assert.equal(noCoords.nAftershocks, near.length, 'Without coordinates all later events count');
+  return `near=${base.nAftershocks}, after doublet cut=${cut.nAftershocks}`;
+});
 
 // 4. GMICE monotonicity & 3 physical benchmarks
 runTest('GMICE monotonicity & benchmarks', () => {

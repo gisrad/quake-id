@@ -87,7 +87,7 @@ Visual polish must never overstate scientific certainty or blur the line between
 ### 2.3 Statistical Validity Floors
 
 - **Gutenberg-Richter (Aki-Utsu MLE, Shi & Bolt uncertainty)**: enforce a strict floor of **`N >= 30` events at `M >= Mc`** before publishing `b ± σb` and `a`. Below threshold, render a neutral insufficient-sample state rather than noisy parameters.
-- **Omori-Utsu (continuous-time Poisson MLE)**: enforce a strict floor of **`N >= 25` aftershocks** following the mainshock before fitting `(K, c, p)`. Below threshold, suppress curve fitting and explain why.
+- **Omori-Utsu (continuous-time Poisson MLE)**: enforce a strict floor of **`N >= 25` aftershocks** following the mainshock before fitting `(K, c, p)`. Below threshold, suppress curve fitting and explain why. Aftershocks are events within twice the rupture length of the largest event (at least `50 km`), at `M >= Mc`, for at most `30` days or until an event of equal or larger size opens a new sequence (`aftershocks.js`).
 
 ### 2.4 Failure Honesty
 
